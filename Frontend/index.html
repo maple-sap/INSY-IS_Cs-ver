@@ -1,0 +1,874 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>S.U.A.V.E. - Students United Activities & Venue Engine</title>
+    <!-- Tab icon (favicon). Swap the file for a full-color /assets/favicon.png if the logo looks too dark or light in the tab -->
+    <link rel="icon" type="image/png" href="/assets/logo.png">
+    <link rel="apple-touch-icon" href="/assets/logo.png">
+    <link rel="stylesheet" href="style.css">
+    <!-- Lucide Icons (Lucide 0.525.0, hosted locally in /assets so the site works offline) -->
+    <script src="/assets/lucide.min.js"></script>
+    <!-- QRCode.js (hosted locally in /assets) -->
+    <script src="/assets/qrcode.min.js"></script>
+</head>
+
+<body>
+
+    <!-- Starts in guest-mode by default -->
+    <div class="app-container guest-mode" id="appContainer">
+        <!-- Sidebar Navigation -->
+        <sidebar id="sidebar" style="display: flex; flex-direction: column;">
+            <div class="sidebar-header">
+                <button class="icon-btn" onclick="toggleSidebar()" title="Collapse/Expand Sidebar">
+                    <i data-lucide="menu"></i>
+                </button>
+                <div class="brand-logo">
+                    <span class="brand-logo-mark" role="img" aria-label="S.U.A.V.E. logo"></span>
+                    <span class="logo-text">S.U.A.V.E.</span>
+                </div>
+                <button class="icon-btn mobile-close-btn" onclick="toggleSidebar()" title="Close Navigation"
+                    style="margin-left: auto;">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+            <ul class="sidebar-menu" style="flex: 1;">
+                <li class="active" data-tooltip="Event Calendar">
+                    <a href="#" onclick="switchView('calendar', event)">
+                        <i data-lucide="calendar"></i>
+                        <span class="menu-label">Event Calendar</span>
+                    </a>
+                </li>
+                <li data-tooltip="Proposals & Workflow" class="requires-auth">
+                    <a href="#" onclick="switchView('proposals', event)">
+                        <i data-lucide="file-text"></i>
+                        <span class="menu-label">Proposals & Workflow</span>
+                    </a>
+                </li>
+                <li data-tooltip="Compliance & Archives" class="requires-auth">
+                    <a href="#" onclick="switchView('compliance', event)">
+                        <i data-lucide="archive"></i>
+                        <span class="menu-label">Compliance & Archives</span>
+                    </a>
+                </li>
+                <li data-tooltip="System Evaluation">
+                    <a href="#" onclick="switchView('evaluation', event)">
+                        <i data-lucide="bar-chart-3"></i>
+                        <span class="menu-label">System Evaluation</span>
+                    </a>
+                </li>
+                <li data-tooltip="Settings" class="requires-auth">
+                    <a href="#" onclick="switchView('settings', event)">
+                        <i data-lucide="settings"></i>
+                        <span class="menu-label">Settings</span>
+                    </a>
+                </li>
+                <li data-tooltip="About Us">
+                    <a href="#" onclick="switchView('about', event)">
+                        <i class="logo-icon" role="img" aria-label="About Us"></i>
+                        <span class="menu-label">About Us</span>
+                    </a>
+                </li>
+            </ul>
+
+            <!-- Sidebar Footer Profile & Relocated Logout -->
+            <div id="sidebarUserFooter"
+                style="padding: 1rem; border-top: 1px solid var(--border-color); display: none;">
+                <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px;">
+                    <img id="sidebarAvatarImg" src="/assets/Placeholder.png" alt="Avatar"
+                        style="width: 36px; height: 36px; border-radius: 50%; object-fit: cover; flex-shrink: 0;">
+                    <div class="menu-label" style="overflow: hidden;">
+                        <div id="sidebarFooterName"
+                            style="font-size: 0.85rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                            User</div>
+                        <div id="sidebarFooterRole"
+                            style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">Role</div>
+                    </div>
+                </div>
+                <button class="btn menu-label" onclick="logout()"
+                    style="width: 100%; font-size: 0.85rem; display: flex; align-items: center; justify-content: center; gap: 6px; background: rgba(220, 38, 38, 0.1); color: var(--danger); border: 1px solid var(--danger); cursor: pointer;">
+                    <i data-lucide="log-out" style="width: 16px; height: 16px;"></i> Log Out
+                </button>
+            </div>
+        </sidebar>
+
+        <!-- Main Wrapper -->
+        <div class="main-wrapper" id="mainWrapper">
+            <!-- Top Navbar -->
+            <header>
+                <div class="header-left">
+                    <button class="icon-btn mobile-burger-btn" onclick="toggleSidebar()" title="Toggle Navigation Menu">
+                        <i data-lucide="menu"></i>
+                    </button>
+                    <h2 id="current-view-title">Event Calendar</h2>
+                </div>
+                <div class="header-actions">
+                    <div id="auth-header-actions" style="display: flex; align-items: center; gap: 12px;">
+                        <button class="btn" onclick="openModal('loginModal')"><i data-lucide="log-in"></i> Log
+                            In</button>
+                        <button class="btn btn-primary" onclick="openModal('signupModal')"><i
+                                data-lucide="user-plus"></i> Sign Up</button>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Content Area -->
+            <div class="content-area">
+
+                <!-- VIEW 1: MASTER CALENDAR -->
+                <div id="view-calendar" class="view-panel active">
+                    <div class="card">
+                        <div class="calendar-toolbar">
+                            <h3 id="calendar-month-year">October 2026</h3>
+                            <div style="display: flex; gap: 8px;">
+                                <button class="btn" onclick="resetToToday()">Today</button>
+                                <button class="btn" onclick="changeMonth(-1)" title="Previous Month"><i
+                                        data-lucide="chevron-left"></i></button>
+                                <button class="btn" onclick="changeMonth(1)" title="Next Month"><i
+                                        data-lucide="chevron-right"></i></button>
+                            </div>
+                        </div>
+                        <div class="calendar-grid" id="calendar-grid-container">
+                            <!-- Rendered via script.js -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- VIEW 2: PROPOSALS & WORKFLOW -->
+                <div id="view-proposals" class="view-panel">
+                    <div class="grid-2" id="proposalsGridContainer">
+                        <!-- Create Proposal Card -->
+                        <div class="card" id="createProposalCard">
+                            <h3 style="margin-bottom: 1rem;"><i data-lucide="plus-circle"></i> Create Event Proposal
+                            </h3>
+                            <form id="proposalForm" onsubmit="submitProposal(event)">
+                                <div class="form-group">
+                                    <label>Event Title</label>
+                                    <input type="text" class="form-control" id="propTitle" required
+                                        placeholder="e.g. IT Quiz Bowl 2026">
+                                </div>
+                                <div class="form-group">
+                                    <label>Organization Name</label>
+                                    <select class="form-control" id="propOrg" required>
+                                        <option value="" disabled selected>Select Organization</option>
+                                        <option value="CSG">CSG</option>
+                                        <option value="COMSELEC">COMSELEC</option>
+                                        <option value="YPADS">YPADS</option>
+                                        <option value="SHIELD">SHIELD</option>
+                                        <option value="ELITE">ELITE</option>
+                                        <option value="ITEC">ITEC</option>
+                                        <option value="HRMSA">HRMSA</option>
+                                        <option value="MMA">MMA</option>
+                                        <option value="QUIZOC">QUIZOC</option>
+                                        <option value="IMAGE">IMAGE</option>
+                                        <option value="COGNI">COGNI</option>
+                                        <option value="HOPE">HOPE</option>
+                                        <option value="FESO">FESO</option>
+                                        <option value="TABLE TENNIS">TABLE TENNIS</option>
+                                        <option value="SHOTS">SHOTS</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label>Event Description <span
+                                            style="color: var(--text-muted); font-weight: normal; font-size: 0.85rem;">(Optional)</span></label>
+                                    <textarea class="form-control" id="propDescription" rows="3"
+                                        placeholder="Brief summary or objectives of the event..."></textarea>
+                                </div>
+                                <div class="form-group">
+                                    <label>Event Date</label>
+                                    <input type="date" class="form-control" id="propDate" required>
+                                </div>
+                                <div class="form-group">
+                                    <label>Event Time</label>
+                                    <div style="display: flex; gap: 10px;">
+                                        <div style="flex: 1; min-width: 0;">
+                                            <small style="color: var(--text-muted); font-size: 0.75rem;">Start
+                                                Time</small>
+                                            <input type="time" class="form-control" id="propStartTime" required>
+                                        </div>
+                                        <div style="flex: 1; min-width: 0;">
+                                            <small style="color: var(--text-muted); font-size: 0.75rem;">End
+                                                Time</small>
+                                            <input type="time" class="form-control" id="propEndTime" required>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label>Requested Venue</label>
+                                    <select class="form-control" id="propVenue" required
+                                        onchange="handleVenueChange(this)">
+                                        <option value="" disabled selected>Select Venue</option>
+                                        <option value="Multipurpose Hall">Multipurpose Hall</option>
+                                        <option value="AVR">AVR</option>
+                                        <option value="Student Lounge">Student Lounge</option>
+                                        <option value="School Grounds">School Grounds</option>
+                                        <option value="Online">Online</option>
+                                    </select>
+                                </div>
+
+                                <!-- Dynamic Online Platform Dropdown -->
+                                <div class="form-group" id="onlinePlatformGroup" style="display: none;">
+                                    <label>Online Web Call Tool</label>
+                                    <select class="form-control" id="onlinePlatformSelect"
+                                        onchange="handlePlatformChange(this)">
+                                        <option value="" disabled selected>Select Platform</option>
+                                        <option value="Webex">Webex</option>
+                                        <option value="Google">Google</option>
+                                        <option value="Zoom">Zoom</option>
+                                        <option value="Others">Others</option>
+                                    </select>
+                                </div>
+
+                                <!-- Dynamic "Please Specify" Input for Others -->
+                                <div class="form-group" id="onlineOtherGroup" style="display: none;">
+                                    <label>Please Specify Platform</label>
+                                    <input type="text" class="form-control" id="onlineOtherInput"
+                                        placeholder="e.g. Microsoft Teams, Jitsi">
+                                </div>
+
+                                <div class="form-group">
+                                    <label>Event Proposal Document (PDF Required)</label>
+                                    <input type="file" class="form-control" id="propPdfFile" accept=".pdf" required>
+                                    <small style="color: var(--text-muted); font-size: 0.75rem;">Please upload your
+                                        formal proposal document in PDF format.</small>
+                                </div>
+
+                                <div class="form-group">
+                                    <label>Resources Needed (Equipment / Facilities)</label>
+                                    <div class="resource-head">
+                                        <small>Item</small>
+                                        <small>Quantity</small>
+                                    </div>
+                                    <div id="resourceRows"></div>
+                                    <button type="button" class="btn" id="addResourceBtn" onclick="addResourceRow(true)"
+                                        title="Add another item" style="padding: 4px 14px; width: auto;">
+                                        <i data-lucide="plus"></i> Add item
+                                    </button>
+                                    <div class="resource-none">
+                                        <input type="checkbox" id="noEquipmentCheck" onchange="toggleNoEquipment()"
+                                            style="width: 18px; height: 18px; flex-shrink: 0; accent-color: var(--primary);">
+                                        <label for="noEquipmentCheck">No Equipment Needed</label>
+                                    </div>
+                                </div>
+
+                                <div class="error-msg" id="conflictError"
+                                    style="display:none; color: var(--danger); font-size: 0.85rem; margin-bottom: 1rem; padding: 10px; background: rgba(220, 38, 38, 0.1); border-radius: 6px; border: 1px solid var(--danger);">
+                                    <i data-lucide="alert-circle"
+                                        style="vertical-align: middle; width: 16px; height: 16px;"></i>
+                                    <strong>Conflict Detected:</strong> This venue already has a pending or approved
+                                    request that overlaps the selected date and time.
+                                </div>
+
+                                <button type="submit" class="btn btn-primary" style="width: 100%;">Submit
+                                    Proposal</button>
+                            </form>
+                        </div>
+
+                        <!-- Active Proposal Statuses -->
+                        <div class="card" id="proposalStatusCard" style="width: 100%;">
+                            <h3 style="margin-bottom: 1rem;"><i data-lucide="list"></i> Active Proposal Statuses &
+                                Reviews</h3>
+                            <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem;">Review,
+                                approve, or reject pending submissions in sequence (OSAS review required first).</p>
+                            <table class="proposal-table">
+                                <thead>
+                                    <tr>
+                                        <th>Event Details</th>
+                                        <th>Venue</th>
+                                        <th>Status & Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="proposalTableBody">
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- QR Code Generator & Participant Cap Card -->
+                    <div class="card" id="qrGeneratorCard" style="margin-top: 1.5rem;">
+                        <h3><i data-lucide="qr-code"></i> Event QR Code & Participant Cap Generator</h3>
+                        <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem;">Generate a
+                            scannable registration QR code for your approved event.</p>
+                        <div class="grid-2">
+                            <div>
+                                <div class="form-group">
+                                    <label>Google Form Registration Link</label>
+                                    <input type="url" class="form-control" id="formUrlInput"
+                                        placeholder="https://forms.gle/your-google-form">
+                                </div>
+                                <button class="btn btn-primary" onclick="triggerQRGeneration()"
+                                    style="width: 100%;">Generate Event QR Code</button>
+                            </div>
+                            <div
+                                style="display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--bg-primary); border-radius: var(--radius); padding: 1.5rem; border: 1px dashed var(--border-color);">
+                                <div id="qrcode-display-area" style="text-align: center;">
+                                    <p style="font-size: 0.85rem; color: var(--text-muted);">Your QR code will appear
+                                        here upon generation.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- VIEW 3: COMPLIANCE & ARCHIVES -->
+                <div id="view-compliance" class="view-panel">
+                    <!-- Student: submit compliance -->
+                    <div class="card" id="complianceFormCard">
+                        <h3><i data-lucide="check-square"></i> Post-Event Compliance & Venue Clearance</h3>
+                        <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem;">Mandatory
+                            submission after your event concludes. Upload venue cleanliness proof and report the
+                            condition of every borrowed item.</p>
+                        <form id="complianceForm" onsubmit="submitComplianceProof(event)">
+                            <div class="form-group">
+                                <label>Approved Event</label>
+                                <select class="form-control" id="complianceEventSelect" required
+                                    onchange="renderEquipmentChecklist()">
+                                    <option value="" disabled selected>Select your approved event</option>
+                                </select>
+                                <small id="complianceEventHint"
+                                    style="color: var(--text-muted); font-size: 0.75rem;"></small>
+                            </div>
+
+                            <div class="form-group" id="equipmentChecklistGroup" style="display: none;">
+                                <label>Equipment Return Checklist</label>
+                                <div id="equipmentChecklist"></div>
+                                <small style="color: var(--text-muted); font-size: 0.75rem;">Items come from the
+                                    resources you requested in your proposal. Set the condition of each one.</small>
+                            </div>
+
+                            <div class="form-group">
+                                <label>Venue Cleanliness Photo Proof <span
+                                        style="color: var(--text-muted); font-weight: normal; font-size: 0.85rem;">(up
+                                        to 10 photos)</span></label>
+                                <input type="file" id="proofFile" accept="image/jpeg,image/png,image/webp,image/gif"
+                                    multiple hidden onchange="handleProofInputChange()">
+                                <div class="drop-zone" id="proofDropZone" role="button" tabindex="0"
+                                    onclick="document.getElementById('proofFile').click()"
+                                    onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); document.getElementById('proofFile').click(); }"
+                                    ondragover="handleProofDragOver(event)" ondragleave="handleProofDragLeave(event)"
+                                    ondrop="handleProofDrop(event)">
+                                    <i data-lucide="upload"></i>
+                                    <strong>Drag &amp; drop photos here</strong>
+                                    <span>or click to browse. You can keep adding more photos.</span>
+                                </div>
+                                <div class="proof-preview-grid" id="proofPreviewGrid"></div>
+                                <small id="proofFileHint" style="color: var(--text-muted); font-size: 0.75rem;">No
+                                    photos
+                                    selected yet.</small>
+                            </div>
+
+                            <div class="form-group">
+                                <label>Remarks <span
+                                        style="color: var(--text-muted); font-weight: normal; font-size: 0.85rem;">(Optional)</span></label>
+                                <textarea class="form-control" id="complianceRemarks" rows="3" maxlength="500"
+                                    placeholder="Report damaged or missing items, or anything OSAS should know..."></textarea>
+                            </div>
+
+                            <div class="form-group"
+                                style="display: flex; align-items: center; gap: 10px; margin-top: 1rem;">
+                                <input type="checkbox" id="returnCheck" required
+                                    onchange="updateComplianceSubmitState()"
+                                    style="width: 18px; height: 18px; flex-shrink: 0; accent-color: var(--primary);">
+                                <label for="returnCheck"
+                                    style="margin-bottom: 0; font-size: 0.9rem; font-weight: 500; cursor: pointer;">
+                                    I certify that the information above is accurate and that all borrowed property
+                                    and equipment have been returned to the property custodian, except any items I
+                                    reported as damaged or missing.
+                                </label>
+                            </div>
+                            <button type="submit" class="btn btn-primary" id="complianceSubmitBtn" disabled
+                                style="margin-top: 1.5rem; width: 100%;">Submit Compliance Requirements</button>
+                        </form>
+                    </div>
+
+                    <!-- Student: status of their own submissions -->
+                    <div class="card" id="complianceMyCard" style="display: none;">
+                        <h3 style="margin-bottom: 1rem;"><i data-lucide="clipboard-list"></i> My Compliance Submissions
+                        </h3>
+                        <div id="complianceMyList"></div>
+                    </div>
+
+                    <!-- OSAS / Admin: review submitted compliance -->
+                    <div class="card" id="complianceReviewCard" style="display: none;">
+                        <h3 style="margin-bottom: 1rem;"><i data-lucide="clipboard-check"></i> Submitted Compliance
+                            Requirements</h3>
+                        <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem;">Review the
+                            cleanliness photo and equipment checklist, then verify the submission as property
+                            custodian sign-off.</p>
+                        <div style="overflow-x: auto;">
+                            <table class="compliance-table">
+                                <thead>
+                                    <tr>
+                                        <th>Event Details</th>
+                                        <th>Submitted By</th>
+                                        <th>Equipment Checklist</th>
+                                        <th>Cleanliness Proof</th>
+                                        <th>Remarks</th>
+                                        <th>Verification</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="complianceTableBody">
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- VIEW 4: SYSTEM EVALUATION -->
+                <div id="view-evaluation" class="view-panel">
+                    <div class="card">
+                        <h3 style="margin-bottom: 1rem;"><i data-lucide="bar-chart-3"></i> System Acceptability Metrics
+                        </h3>
+                        <div class="grid-2" style="margin-top: 1rem;">
+                            <div style="background: var(--bg-tertiary); padding: 1.5rem; border-radius: var(--radius);">
+                                <h4>Functional Suitability</h4>
+                                <p id="functionalScoreDisplay"
+                                    style="font-size: 1.8rem; font-weight: bold; color: var(--success2); margin-top: 8px;">
+                                    0%</p>
+                                <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 4px;">Verified
+                                    across multi-stage routing & approval pipelines.</p>
+                                <p id="functionalResponseCount"
+                                    style="font-size: 0.8rem; color: var(--text-muted); margin-top: 6px;">Based on 0
+                                    responses</p>
+                            </div>
+                            <div style="background: var(--bg-tertiary); padding: 1.5rem; border-radius: var(--radius);">
+                                <h4>Usability Score (SUS)</h4>
+                                <p id="susScoreDisplay"
+                                    style="font-size: 1.8rem; font-weight: bold; color: var(--primary2); margin-top: 8px;">
+                                    0 / 100</p>
+                                <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 4px;">Evaluated via
+                                    user feedback and survey responses.</p>
+                                <p id="susResponseCount"
+                                    style="font-size: 0.8rem; color: var(--text-muted); margin-top: 6px;">Based on 0
+                                    responses</p>
+                            </div>
+                        </div>
+
+                        <!-- User Evaluation Survey (real responses stored in the database) -->
+                        <div style="margin-top: 2rem; border-top: 1px solid var(--border-color); padding-top: 1.5rem;">
+                            <h4 style="margin-bottom: 0.5rem;"><i data-lucide="message-square"></i> User Evaluation
+                                Survey</h4>
+                            <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem;">Scores above
+                                are computed only from submitted responses. Each account can submit one response.</p>
+                            <p id="surveyGuestNote"
+                                style="display: none; font-size: 0.9rem; padding: 10px; border-radius: 6px; border: 1px solid var(--border-color); margin-bottom: 1rem;">
+                                Please log in to take the survey.</p>
+                            <p id="surveyDoneNote"
+                                style="display: none; font-size: 0.85rem; color: var(--success); margin-bottom: 1rem;">
+                                You already submitted a response. Submitting again will replace it.</p>
+                            <form id="surveyForm" onsubmit="submitUXSurvey(event)" style="display: none;">
+                                <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 1rem;">Scale:
+                                    1 = Strongly Disagree, 5 = Strongly Agree</p>
+                                <div id="surveyQuestions"></div>
+                                <button type="submit" class="btn btn-primary" style="width: 100%;">Submit
+                                    Survey</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- VIEW 6: ABOUT US -->
+                <div id="view-about" class="view-panel">
+                    <div class="card" style="text-align: center; padding: 2rem 1.5rem;">
+                        <span class="brand-logo-mark about-logo" role="img" aria-label="S.U.A.V.E. logo"></span>
+                        <h2 style="margin-top: 1rem; color: var(--primary); letter-spacing: -0.5px;">S.U.A.V.E.</h2>
+                        <p style="font-weight: 600; margin-top: 4px;">Students United Activities &amp; Venue Engine</p>
+                        <p style="max-width: 640px; margin: 1rem auto 0; color: var(--text-muted); line-height: 1.6;">
+                            S.U.A.V.E. is a web-based platform that helps student organizations propose events, reserve
+                            venues without schedule clashes, and get approvals in one place, from the first proposal to
+                            the post-event clearance.
+                        </p>
+                    </div>
+
+                    <div class="card">
+                        <h3 style="margin-bottom: 1rem;">What S.U.A.V.E. Does</h3>
+                        <div class="grid-2">
+                            <div
+                                style="background: var(--bg-tertiary); padding: 1.25rem; border-radius: var(--radius);">
+                                <h4>Event Proposals</h4>
+                                <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 6px;">Submit
+                                    proposals with the required PDF, preferred date, time and venue, then track their
+                                    status as they move through review.</p>
+                            </div>
+                            <div
+                                style="background: var(--bg-tertiary); padding: 1.25rem; border-radius: var(--radius);">
+                                <h4>Venue Conflict Detection</h4>
+                                <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 6px;">Requests that
+                                    overlap an existing booking for the same venue, date and time are flagged before
+                                    they are submitted.</p>
+                            </div>
+                            <div
+                                style="background: var(--bg-tertiary); padding: 1.25rem; border-radius: var(--radius);">
+                                <h4>Master Calendar &amp; QR Codes</h4>
+                                <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 6px;">Approved
+                                    events appear on a shared calendar, and registration forms can be shared through
+                                    generated QR codes.</p>
+                            </div>
+                            <div
+                                style="background: var(--bg-tertiary); padding: 1.25rem; border-radius: var(--radius);">
+                                <h4>Post-Event Compliance</h4>
+                                <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 6px;">Organizations
+                                    submit venue cleanliness photos and an equipment return checklist, which OSAS and
+                                    Admin verify.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <h3 style="margin-bottom: 1rem;">How Approval Works</h3>
+                        <ol style="padding-left: 1.25rem; line-height: 1.8; color: var(--text-main);">
+                            <li>A student organization submits an event proposal with its PDF document.</li>
+                            <li>OSAS reviews the proposal and approves or rejects it with feedback.</li>
+                            <li>Once OSAS approves, Admin gives the final approval.</li>
+                            <li>The approved event is added to the master calendar.</li>
+                            <li>After the event, the organization submits compliance, and OSAS or Admin verifies it.
+                            </li>
+                        </ol>
+                    </div>
+
+                    <p style="text-align: center; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 1rem;">
+                        S.U.A.V.E. v1.0.0 &middot; Prototype
+                    </p>
+                </div>
+
+                <!-- VIEW 5: SETTINGS -->
+                <div id="view-settings" class="view-panel">
+                    <div class="card" style="max-width: 700px; margin: 0 auto;">
+                        <h3 style="margin-bottom: 1.5rem;"><i data-lucide="settings"></i> Account & System Settings</h3>
+                        <form onsubmit="saveSettings(event)">
+                            <div class="form-group"
+                                style="display: flex; align-items: center; gap: 20px; margin-bottom: 1.5rem;">
+                                <img id="settingsAvatarPreview" src="/assets/Placeholder.png" alt="Profile Photo"
+                                    style="width: 72px; height: 72px; border-radius: 50%; object-fit: cover; border: 2px solid var(--primary);">
+                                <div>
+                                    <label style="margin-bottom: 4px;">Profile Photo</label>
+                                    <input type="file" class="form-control" id="settingsAvatarFile"
+                                        accept="image/jpeg,image/png,image/webp,image/gif"
+                                        style="font-size: 0.85rem; padding: 6px;">
+                                    <small style="color: var(--text-muted);">Upload a clear avatar image visible in the
+                                        upper right corner.</small>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label>Display Name (Username)</label>
+                                <input type="text" class="form-control" id="settingsDisplayName" required
+                                    placeholder="e.g. Juan Dela Cruz">
+                            </div>
+                            <div class="form-group">
+                                <label>Institutional Email</label>
+                                <input type="email" class="form-control" id="settingsEmail" disabled
+                                    style="opacity: 0.7; cursor: not-allowed;">
+                            </div>
+                            <div class="form-group">
+                                <label>Current Password <span
+                                        style="color: var(--text-muted); font-weight: normal; font-size: 0.85rem;">(Only
+                                        needed to change your password)</span></label>
+                                <input type="password" class="form-control" id="settingsCurrentPassword"
+                                    autocomplete="current-password" placeholder="••••••••">
+                            </div>
+                            <div class="form-group">
+                                <label>New Password <span
+                                        style="color: var(--text-muted); font-weight: normal; font-size: 0.85rem;">(Leave
+                                        blank to keep current)</span></label>
+                                <input type="password" class="form-control" id="settingsNewPassword"
+                                    placeholder="••••••••">
+                            </div>
+                            <div class="form-group">
+                                <label>Theme Mode</label>
+                                <select class="form-control" id="settingsThemeSelect"
+                                    onchange="previewThemeChange(this.value)">
+                                    <option value="light">Light Mode</option>
+                                    <option value="dark">Dark Mode</option>
+                                </select>
+                            </div>
+                            <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1rem;">Save
+                                Changes</button>
+                        </form>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- AUTH MODALS -->
+    <!-- Login Modal -->
+    <div class="modal-overlay" id="loginModal">
+        <div class="modal-card">
+            <button class="modal-close" onclick="closeModal('loginModal')">&times;</button>
+            <h3 style="margin-bottom: 1rem;">Log In to S.U.A.V.E.</h3>
+            <form onsubmit="handleLogin(event)">
+                <div class="form-group">
+                    <label>CvSU Email Address</label>
+                    <input type="email" class="form-control" id="loginEmail" required
+                        placeholder="surname.firstname@cvsu.edu.ph">
+                    <div class="error-msg" id="loginError"
+                        style="display:none; color:var(--danger); font-size:0.8rem; margin-top:4px;">Access denied. Only
+                        @cvsu.edu.ph institutional emails are permitted.</div>
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" class="form-control" id="loginPassword" required placeholder="••••••••">
+                </div>
+                <div style="text-align: right; margin-bottom: 1rem;">
+                    <a href="#" onclick="switchModal('loginModal', 'forgotModal')"
+                        style="font-size: 0.85rem; color: var(--primary); text-decoration: none;">Forgot Password?</a>
+                </div>
+                <div style="text-align: center;">
+                    <button type="submit" class="btn btn-primary" style="padding: 8px 56px; width: auto;">Log
+                        In</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Signup Modal -->
+    <div class="modal-overlay" id="signupModal">
+        <div class="modal-card">
+            <button class="modal-close" onclick="closeModal('signupModal')">&times;</button>
+            <h3 style="margin-bottom: 0.5rem;">Create S.U.A.V.E. Account</h3>
+            <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 1rem;">We'll email you a
+                verification link after you sign up. You'll need to confirm it before you can log in.</p>
+            <form onsubmit="handleSignup(event)">
+                <div class="form-group">
+                    <label>CvSU Institutional Email Address</label>
+                    <input type="email" class="form-control" id="signupEmail" required
+                        placeholder="firstname.surname@cvsu.edu.ph">
+                    <div class="error-msg" id="signupError"
+                        style="display:none; color:var(--danger); font-size:0.8rem; margin-top:4px;">Registration
+                        requires a valid @cvsu.edu.ph email address.</div>
+                </div>
+                <div class="form-group">
+                    <label>System Role</label>
+                    <select class="form-control" id="signupRole" required onchange="toggleStaffCode()">
+                        <option value="student" selected>Student Organization Officer</option>
+                        <option value="admin">OSAS (Administrator)</option>
+                        <option value="adviser">Admin</option>
+                    </select>
+                </div>
+                <div class="form-group" id="signupOrgCodeGroup" style="display: none;">
+                    <label>Organization Access Code</label>
+                    <input type="password" class="form-control" id="signupOrgCode"
+                        placeholder="Provided by your organization adviser" autocomplete="off">
+                </div>
+                <div class="form-group" id="signupStaffCodeGroup" style="display: none;">
+                    <label>Staff Access Code</label>
+                    <input type="password" class="form-control" id="signupStaffCode"
+                        placeholder="Provided by the system administrator" autocomplete="off">
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" class="form-control" id="signupPassword" required placeholder="••••••••">
+                </div>
+                <div style="text-align: center;">
+                    <button type="submit" class="btn btn-primary" style="padding: 8px 56px; width: auto;">Sign
+                        Up</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Forgot Password Modal -->
+    <div class="modal-overlay" id="forgotModal">
+        <div class="modal-card">
+            <button class="modal-close" onclick="closeModal('forgotModal')">&times;</button>
+            <h3 style="margin-bottom: 1rem;">Reset Password</h3>
+            <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem;">Enter your registered CvSU
+                institutional email address to receive a recovery code.</p>
+            <form onsubmit="handleForgot(event)">
+                <div class="form-group">
+                    <label>CvSU Email Address</label>
+                    <input type="email" class="form-control" id="forgotEmail" required
+                        placeholder="surname.firstname@cvsu.edu.ph">
+                    <div class="error-msg" id="forgotError"
+                        style="display:none; color:var(--danger); font-size:0.8rem; margin-top:4px;">Please enter a
+                        valid @cvsu.edu.ph email address.</div>
+                </div>
+                <div style="text-align: center;">
+                    <button type="submit" class="btn btn-primary" id="forgotSubmitBtn"
+                        style="padding: 8px 56px; width: auto;">Send Recovery
+                        Code</button>
+                </div>
+                <div style="text-align: center; margin-top: 1rem;">
+                    <a href="#" onclick="switchModal('forgotModal', 'resetPasswordModal')"
+                        style="font-size: 0.85rem; color: var(--primary); text-decoration: none;">Already have a
+                        recovery code?</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Reset Password Modal (Verify Code & Enter New Password) -->
+    <div class="modal-overlay" id="resetPasswordModal">
+        <div class="modal-card">
+            <button class="modal-close" onclick="closeModal('resetPasswordModal')">&times;</button>
+            <h3 style="margin-bottom: 0.5rem;">Create New Password</h3>
+            <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem;">
+                Enter the 6-digit recovery code sent to your email and your new password.
+            </p>
+            <form onsubmit="handleResetPassword(event)">
+                <div class="form-group">
+                    <label>CvSU Email Address</label>
+                    <input type="email" class="form-control" id="resetEmail" required
+                        placeholder="surname.firstname@cvsu.edu.ph">
+                </div>
+                <div class="form-group">
+                    <label>6-Digit Recovery Code</label>
+                    <input type="text" class="form-control" id="resetCode" maxlength="6" pattern="[0-9]{6}" required
+                        placeholder="123456" style="letter-spacing: 3px; font-weight: 600;">
+                </div>
+                <div class="form-group">
+                    <label>New Password</label>
+                    <input type="password" class="form-control" id="resetNewPassword" minlength="8" required
+                        placeholder="At least 8 characters">
+                </div>
+                <div class="form-group">
+                    <label>Confirm New Password</label>
+                    <input type="password" class="form-control" id="resetConfirmPassword" minlength="8" required
+                        placeholder="Confirm new password">
+                </div>
+                <div class="error-msg" id="resetPasswordError"
+                    style="display:none; color:var(--danger); font-size:0.8rem; margin-top:4px; margin-bottom:0.75rem;">
+                </div>
+                <div style="text-align: center;">
+                    <button type="submit" class="btn btn-primary" id="resetSubmitBtn"
+                        style="padding: 8px 56px; width: auto;">Set New Password</button>
+                </div>
+                <div style="text-align: center; margin-top: 1rem;">
+                    <a href="#" onclick="switchModal('resetPasswordModal', 'forgotModal')"
+                        style="font-size: 0.85rem; color: var(--text-muted); text-decoration: none;">Resend code</a>
+                    <span style="margin: 0 8px; color: var(--text-muted);">|</span>
+                    <a href="#" onclick="switchModal('resetPasswordModal', 'loginModal')"
+                        style="font-size: 0.85rem; color: var(--primary); text-decoration: none;">Back to Login</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Event Details Modal Popup -->
+    <div class="modal-overlay" id="eventDetailsModal">
+        <div class="modal-card">
+            <h3 style="margin-bottom: 1rem;" id="eventModalTitle">Approved Event Details</h3>
+            <div id="eventModalBody"
+                style="font-size: 0.9rem; color: var(--text-main); margin-bottom: 1.5rem; line-height: 1.5; max-height: 300px; overflow-y: auto;">
+                <!-- Populated dynamically via script.js -->
+            </div>
+            <div style="text-align: center;">
+                <button class="btn btn-primary" onclick="closeModal('eventDetailsModal')"
+                    style="padding: 8px 56px; width: auto;">Exit</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Confirm Proposal Modal Popup -->
+    <div class="modal-overlay" id="confirmProposalModal">
+        <div class="modal-card">
+            <button class="modal-close" type="button" onclick="cancelProposalConfirmation()">&times;</button>
+            <h3 style="margin-bottom: 0.5rem;">Confirm Event Proposal</h3>
+            <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem;">Please review the details
+                below. Once confirmed, your proposal is sent to OSAS for review.</p>
+            <div id="confirmProposalBody" style="font-size: 0.9rem; max-height: 320px; overflow-y: auto;">
+                <!-- Populated dynamically via script.js -->
+            </div>
+            <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 1.5rem;">
+                <button type="button" class="btn" onclick="cancelProposalConfirmation()"
+                    style="padding: 8px 24px; width: auto;">Go Back &amp; Edit</button>
+                <button type="button" class="btn btn-primary" id="confirmProposalBtn"
+                    onclick="confirmProposalSubmission()" style="padding: 8px 24px; width: auto;">Confirm &amp;
+                    Submit</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Compliance Verify Confirmation Modal -->
+    <div class="modal-overlay" id="complianceVerifyModal">
+        <div class="modal-card">
+            <button class="modal-close" type="button" onclick="closeModal('complianceVerifyModal')">&times;</button>
+            <h3 style="margin-bottom: 0.5rem;">Confirm Verification</h3>
+            <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 1.5rem;">Confirm that you have
+                checked the cleanliness photo and the equipment checklist for this submission. This marks it as
+                verified.</p>
+            <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+                <button type="button" class="btn" onclick="closeModal('complianceVerifyModal')"
+                    style="padding: 8px 24px; width: auto;">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="confirmComplianceVerification()"
+                    style="padding: 8px 24px; width: auto;">Confirm Verification</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Compliance Reject Reason Modal Popup -->
+    <div class="modal-overlay" id="complianceRejectModal">
+        <div class="modal-card">
+            <button class="modal-close" type="button" onclick="closeModal('complianceRejectModal')">&times;</button>
+            <h3 style="margin-bottom: 1rem; color: var(--danger);">Reject Compliance Submission</h3>
+            <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem;">Explain what is missing or
+                incorrect. The organization will be able to resubmit after reading this.</p>
+            <form onsubmit="handleComplianceRejectSubmit(event)">
+                <input type="hidden" id="complianceRejectBookingId">
+                <div class="form-group">
+                    <label>Reason</label>
+                    <textarea class="form-control" id="complianceRejectReasonInput" rows="3" required
+                        placeholder="e.g. The photo doesn't clearly show the venue, or 2 items are missing from the checklist..."></textarea>
+                </div>
+                <div style="text-align: center;">
+                    <button type="submit" class="btn btn-primary"
+                        style="padding: 8px 56px; width: auto; background-color: var(--danger); border: none;">Confirm
+                        Rejection</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Reject Reason Modal Popup -->
+    <div class="modal-overlay" id="rejectModal">
+        <div class="modal-card">
+            <button class="modal-close" onclick="closeModal('rejectModal')">&times;</button>
+            <h3 style="margin-bottom: 1rem; color: var(--danger);">Reject Event Proposal</h3>
+            <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem;">Provide feedback or reason so
+                the student organization can review or modify the proposal.</p>
+            <form onsubmit="handleRejectSubmit(event)">
+                <input type="hidden" id="rejectProposalId">
+                <div class="form-group">
+                    <label>Rejection Reason / Feedback</label>
+                    <textarea class="form-control" id="rejectReasonInput" rows="3" required
+                        placeholder="e.g. Schedule conflict with venue..."></textarea>
+                </div>
+                <div style="text-align: center;">
+                    <button type="submit" class="btn btn-primary"
+                        style="padding: 8px 56px; width: auto; background-color: var(--danger); border: none;">Confirm
+                        Rejection</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Photo Viewer Modal (cleanliness proof) -->
+    <div class="modal-overlay" id="photoViewerModal">
+        <div class="modal-card photo-viewer-card">
+            <button class="modal-close" type="button" onclick="closePhotoViewer()">&times;</button>
+            <h3 style="margin-bottom: 0.25rem;">Cleanliness Proof</h3>
+            <p id="photoViewerCaption"
+                style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem; overflow-wrap: anywhere;"></p>
+            <div class="photo-viewer-stage">
+                <button type="button" class="photo-nav" id="photoPrevBtn" onclick="stepPhotoViewer(-1)"
+                    aria-label="Previous photo">&#8249;</button>
+                <img id="photoViewerImg" class="photo-viewer-img" alt="Photo">
+                <button type="button" class="photo-nav" id="photoNextBtn" onclick="stepPhotoViewer(1)"
+                    aria-label="Next photo">&#8250;</button>
+            </div>
+            <p id="photoViewerCounter"
+                style="text-align: center; font-size: 0.85rem; color: var(--text-muted); margin-top: 0.5rem;"></p>
+            <div style="text-align: center; margin-top: 1rem;">
+                <button type="button" class="btn btn-primary" onclick="closePhotoViewer()"
+                    style="padding: 8px 56px; width: auto;">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+
+</html>

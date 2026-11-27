@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- MySQL driver + lightweight query mapper (mirrors mysql2's raw-SQL style) -->
+    <PackageReference Include="MimeKit" Version="5.0.0" />
+    <PackageReference Include="MySqlConnector" Version="3.0.0" />
+    <PackageReference Include="Dapper" Version="2.1.35" />
+
+    <!-- Password hashing (same algorithm/behavior as bcryptjs) -->
+    <PackageReference Include="BCrypt.Net-Next" Version="4.0.3" />
+
+    <!-- Sending email (same role as nodemailer) -->
+    <PackageReference Include="MailKit" Version="5.0.0" />
+
+    <!-- Loads a .env file the same way dotenv did in the Node version -->
+    <PackageReference Include="DotNetEnv" Version="3.1.1" />
+  </ItemGroup>
+
+</Project>
