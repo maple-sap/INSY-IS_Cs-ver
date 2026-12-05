@@ -40,15 +40,16 @@ app.Use(async (ctx, next) =>
     ctx.Response.Headers["X-Frame-Options"] = "DENY";
     ctx.Response.Headers["Referrer-Policy"] = "same-origin";
     ctx.Response.Headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()";
-    // unpkg/cdnjs host the two CDN scripts the page loads (lucide, qrcodejs); 'unsafe-inline' is
-    // needed because the UI uses inline onclick="" handlers and inline style="" throughout.
+    // Lucide and QRCode.js are hosted locally in /assets, and inline event handlers have been
+    // migrated to external listeners in script.js, allowing a strict script-src 'self'.
     ctx.Response.Headers["Content-Security-Policy"] =
         "default-src 'self'; " +
-        "script-src 'self' 'unsafe-inline' https://unpkg.com https://cdnjs.cloudflare.com; " +
+        "script-src 'self'; " +
         "style-src 'self' 'unsafe-inline'; " +
         "img-src 'self' data: https://via.placeholder.com; " +
         "font-src 'self'; " +
         "connect-src 'self'; " +
+        "form-action 'self'; " +
         "object-src 'none'; " +
         "base-uri 'self'; " +
         "frame-ancestors 'none'";

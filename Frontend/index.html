@@ -22,51 +22,51 @@
         <!-- Sidebar Navigation -->
         <sidebar id="sidebar" style="display: flex; flex-direction: column;">
             <div class="sidebar-header">
-                <button class="icon-btn" onclick="toggleSidebar()" title="Collapse/Expand Sidebar">
+                <button type="button" class="icon-btn js-toggle-sidebar" title="Collapse/Expand Sidebar">
                     <i data-lucide="menu"></i>
                 </button>
                 <div class="brand-logo">
                     <span class="brand-logo-mark" role="img" aria-label="S.U.A.V.E. logo"></span>
                     <span class="logo-text">S.U.A.V.E.</span>
                 </div>
-                <button class="icon-btn mobile-close-btn" onclick="toggleSidebar()" title="Close Navigation"
+                <button type="button" class="icon-btn mobile-close-btn js-toggle-sidebar" title="Close Navigation"
                     style="margin-left: auto;">
                     <i data-lucide="x"></i>
                 </button>
             </div>
             <ul class="sidebar-menu" style="flex: 1;">
                 <li class="active" data-tooltip="Event Calendar">
-                    <a href="#" onclick="switchView('calendar', event)">
+                    <a href="#" data-view="calendar">
                         <i data-lucide="calendar"></i>
                         <span class="menu-label">Event Calendar</span>
                     </a>
                 </li>
                 <li data-tooltip="Proposals & Workflow" class="requires-auth">
-                    <a href="#" onclick="switchView('proposals', event)">
+                    <a href="#" data-view="proposals">
                         <i data-lucide="file-text"></i>
                         <span class="menu-label">Proposals & Workflow</span>
                     </a>
                 </li>
                 <li data-tooltip="Compliance & Archives" class="requires-auth">
-                    <a href="#" onclick="switchView('compliance', event)">
+                    <a href="#" data-view="compliance">
                         <i data-lucide="archive"></i>
                         <span class="menu-label">Compliance & Archives</span>
                     </a>
                 </li>
                 <li data-tooltip="System Evaluation">
-                    <a href="#" onclick="switchView('evaluation', event)">
+                    <a href="#" data-view="evaluation">
                         <i data-lucide="bar-chart-3"></i>
                         <span class="menu-label">System Evaluation</span>
                     </a>
                 </li>
                 <li data-tooltip="Settings" class="requires-auth">
-                    <a href="#" onclick="switchView('settings', event)">
+                    <a href="#" data-view="settings">
                         <i data-lucide="settings"></i>
                         <span class="menu-label">Settings</span>
                     </a>
                 </li>
                 <li data-tooltip="About Us">
-                    <a href="#" onclick="switchView('about', event)">
+                    <a href="#" data-view="about">
                         <i class="logo-icon" role="img" aria-label="About Us"></i>
                         <span class="menu-label">About Us</span>
                     </a>
@@ -87,7 +87,7 @@
                             style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">Role</div>
                     </div>
                 </div>
-                <button class="btn menu-label" onclick="logout()"
+                <button type="button" class="btn menu-label" id="sidebarLogoutBtn"
                     style="width: 100%; font-size: 0.85rem; display: flex; align-items: center; justify-content: center; gap: 6px; background: rgba(220, 38, 38, 0.1); color: var(--danger); border: 1px solid var(--danger); cursor: pointer;">
                     <i data-lucide="log-out" style="width: 16px; height: 16px;"></i> Log Out
                 </button>
@@ -99,16 +99,17 @@
             <!-- Top Navbar -->
             <header>
                 <div class="header-left">
-                    <button class="icon-btn mobile-burger-btn" onclick="toggleSidebar()" title="Toggle Navigation Menu">
+                    <button type="button" class="icon-btn mobile-burger-btn js-toggle-sidebar"
+                        title="Toggle Navigation Menu">
                         <i data-lucide="menu"></i>
                     </button>
                     <h2 id="current-view-title">Event Calendar</h2>
                 </div>
                 <div class="header-actions">
                     <div id="auth-header-actions" style="display: flex; align-items: center; gap: 12px;">
-                        <button class="btn" onclick="openModal('loginModal')"><i data-lucide="log-in"></i> Log
+                        <button type="button" class="btn" data-open-modal="loginModal"><i data-lucide="log-in"></i> Log
                             In</button>
-                        <button class="btn btn-primary" onclick="openModal('signupModal')"><i
+                        <button type="button" class="btn btn-primary" data-open-modal="signupModal"><i
                                 data-lucide="user-plus"></i> Sign Up</button>
                     </div>
                 </div>
@@ -123,10 +124,10 @@
                         <div class="calendar-toolbar">
                             <h3 id="calendar-month-year">October 2026</h3>
                             <div style="display: flex; gap: 8px;">
-                                <button class="btn" onclick="resetToToday()">Today</button>
-                                <button class="btn" onclick="changeMonth(-1)" title="Previous Month"><i
+                                <button type="button" class="btn" id="calTodayBtn">Today</button>
+                                <button type="button" class="btn" id="calPrevBtn" title="Previous Month"><i
                                         data-lucide="chevron-left"></i></button>
-                                <button class="btn" onclick="changeMonth(1)" title="Next Month"><i
+                                <button type="button" class="btn" id="calNextBtn" title="Next Month"><i
                                         data-lucide="chevron-right"></i></button>
                             </div>
                         </div>
@@ -143,7 +144,7 @@
                         <div class="card" id="createProposalCard">
                             <h3 style="margin-bottom: 1rem;"><i data-lucide="plus-circle"></i> Create Event Proposal
                             </h3>
-                            <form id="proposalForm" onsubmit="submitProposal(event)">
+                            <form id="proposalForm">
                                 <div class="form-group">
                                     <label>Event Title</label>
                                     <input type="text" class="form-control" id="propTitle" required
@@ -197,8 +198,7 @@
                                 </div>
                                 <div class="form-group">
                                     <label>Requested Venue</label>
-                                    <select class="form-control" id="propVenue" required
-                                        onchange="handleVenueChange(this)">
+                                    <select class="form-control" id="propVenue" required>
                                         <option value="" disabled selected>Select Venue</option>
                                         <option value="Multipurpose Hall">Multipurpose Hall</option>
                                         <option value="AVR">AVR</option>
@@ -211,8 +211,7 @@
                                 <!-- Dynamic Online Platform Dropdown -->
                                 <div class="form-group" id="onlinePlatformGroup" style="display: none;">
                                     <label>Online Web Call Tool</label>
-                                    <select class="form-control" id="onlinePlatformSelect"
-                                        onchange="handlePlatformChange(this)">
+                                    <select class="form-control" id="onlinePlatformSelect">
                                         <option value="" disabled selected>Select Platform</option>
                                         <option value="Webex">Webex</option>
                                         <option value="Google">Google</option>
@@ -242,12 +241,12 @@
                                         <small>Quantity</small>
                                     </div>
                                     <div id="resourceRows"></div>
-                                    <button type="button" class="btn" id="addResourceBtn" onclick="addResourceRow(true)"
-                                        title="Add another item" style="padding: 4px 14px; width: auto;">
+                                    <button type="button" class="btn" id="addResourceBtn" title="Add another item"
+                                        style="padding: 4px 14px; width: auto;">
                                         <i data-lucide="plus"></i> Add item
                                     </button>
                                     <div class="resource-none">
-                                        <input type="checkbox" id="noEquipmentCheck" onchange="toggleNoEquipment()"
+                                        <input type="checkbox" id="noEquipmentCheck"
                                             style="width: 18px; height: 18px; flex-shrink: 0; accent-color: var(--primary);">
                                         <label for="noEquipmentCheck">No Equipment Needed</label>
                                     </div>
@@ -298,7 +297,7 @@
                                     <input type="url" class="form-control" id="formUrlInput"
                                         placeholder="https://forms.gle/your-google-form">
                                 </div>
-                                <button class="btn btn-primary" onclick="triggerQRGeneration()"
+                                <button type="button" class="btn btn-primary" id="generateQrBtn"
                                     style="width: 100%;">Generate Event QR Code</button>
                             </div>
                             <div
@@ -320,11 +319,10 @@
                         <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem;">Mandatory
                             submission after your event concludes. Upload venue cleanliness proof and report the
                             condition of every borrowed item.</p>
-                        <form id="complianceForm" onsubmit="submitComplianceProof(event)">
+                        <form id="complianceForm">
                             <div class="form-group">
                                 <label>Approved Event</label>
-                                <select class="form-control" id="complianceEventSelect" required
-                                    onchange="renderEquipmentChecklist()">
+                                <select class="form-control" id="complianceEventSelect" required>
                                     <option value="" disabled selected>Select your approved event</option>
                                 </select>
                                 <small id="complianceEventHint"
@@ -343,12 +341,8 @@
                                         style="color: var(--text-muted); font-weight: normal; font-size: 0.85rem;">(up
                                         to 10 photos)</span></label>
                                 <input type="file" id="proofFile" accept="image/jpeg,image/png,image/webp,image/gif"
-                                    multiple hidden onchange="handleProofInputChange()">
-                                <div class="drop-zone" id="proofDropZone" role="button" tabindex="0"
-                                    onclick="document.getElementById('proofFile').click()"
-                                    onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); document.getElementById('proofFile').click(); }"
-                                    ondragover="handleProofDragOver(event)" ondragleave="handleProofDragLeave(event)"
-                                    ondrop="handleProofDrop(event)">
+                                    multiple hidden>
+                                <div class="drop-zone" id="proofDropZone" role="button" tabindex="0">
                                     <i data-lucide="upload"></i>
                                     <strong>Drag &amp; drop photos here</strong>
                                     <span>or click to browse. You can keep adding more photos.</span>
@@ -369,7 +363,6 @@
                             <div class="form-group"
                                 style="display: flex; align-items: center; gap: 10px; margin-top: 1rem;">
                                 <input type="checkbox" id="returnCheck" required
-                                    onchange="updateComplianceSubmitState()"
                                     style="width: 18px; height: 18px; flex-shrink: 0; accent-color: var(--primary);">
                                 <label for="returnCheck"
                                     style="margin-bottom: 0; font-size: 0.9rem; font-weight: 500; cursor: pointer;">
@@ -458,7 +451,7 @@
                             <p id="surveyDoneNote"
                                 style="display: none; font-size: 0.85rem; color: var(--success); margin-bottom: 1rem;">
                                 You already submitted a response. Submitting again will replace it.</p>
-                            <form id="surveyForm" onsubmit="submitUXSurvey(event)" style="display: none;">
+                            <form id="surveyForm" style="display: none;">
                                 <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 1rem;">Scale:
                                     1 = Strongly Disagree, 5 = Strongly Agree</p>
                                 <div id="surveyQuestions"></div>
@@ -519,11 +512,16 @@
                     <div class="card">
                         <h3 style="margin-bottom: 1rem;">How Approval Works</h3>
                         <ol style="padding-left: 1.25rem; line-height: 1.8; color: var(--text-main);">
-                            <li>A student organization submits an event proposal with its PDF document.</li>
+                            <li>A student organization submits an name of event, enter the org name, date of event, time
+                                of event, event proposal with its PDF document, select venue (If online add what
+                                platform are you in), lastly add the resources needed for the event (Ex. chair, table)
+                                and enter the quantity of the resources listed or tick the box of No resource needed box
+                                if there is no resource need to borrow.</li>
                             <li>OSAS reviews the proposal and approves or rejects it with feedback.</li>
                             <li>Once OSAS approves, Admin gives the final approval.</li>
                             <li>The approved event is added to the master calendar.</li>
-                            <li>After the event, the organization submits compliance, and OSAS or Admin verifies it.
+                            <li>After the event, the organization submits compliance with a photo of the event place as
+                                evidence, and OSAS or Admin verifies it.
                             </li>
                         </ol>
                     </div>
@@ -537,7 +535,7 @@
                 <div id="view-settings" class="view-panel">
                     <div class="card" style="max-width: 700px; margin: 0 auto;">
                         <h3 style="margin-bottom: 1.5rem;"><i data-lucide="settings"></i> Account & System Settings</h3>
-                        <form onsubmit="saveSettings(event)">
+                        <form id="settingsForm">
                             <div class="form-group"
                                 style="display: flex; align-items: center; gap: 20px; margin-bottom: 1.5rem;">
                                 <img id="settingsAvatarPreview" src="/assets/Placeholder.png" alt="Profile Photo"
@@ -577,8 +575,7 @@
                             </div>
                             <div class="form-group">
                                 <label>Theme Mode</label>
-                                <select class="form-control" id="settingsThemeSelect"
-                                    onchange="previewThemeChange(this.value)">
+                                <select class="form-control" id="settingsThemeSelect">
                                     <option value="light">Light Mode</option>
                                     <option value="dark">Dark Mode</option>
                                 </select>
@@ -597,9 +594,9 @@
     <!-- Login Modal -->
     <div class="modal-overlay" id="loginModal">
         <div class="modal-card">
-            <button class="modal-close" onclick="closeModal('loginModal')">&times;</button>
+            <button type="button" class="modal-close" data-close-modal="loginModal">&times;</button>
             <h3 style="margin-bottom: 1rem;">Log In to S.U.A.V.E.</h3>
-            <form onsubmit="handleLogin(event)">
+            <form id="loginForm">
                 <div class="form-group">
                     <label>CvSU Email Address</label>
                     <input type="email" class="form-control" id="loginEmail" required
@@ -613,7 +610,7 @@
                     <input type="password" class="form-control" id="loginPassword" required placeholder="••••••••">
                 </div>
                 <div style="text-align: right; margin-bottom: 1rem;">
-                    <a href="#" onclick="switchModal('loginModal', 'forgotModal')"
+                    <a href="#" data-switch-from="loginModal" data-switch-to="forgotModal"
                         style="font-size: 0.85rem; color: var(--primary); text-decoration: none;">Forgot Password?</a>
                 </div>
                 <div style="text-align: center;">
@@ -627,11 +624,11 @@
     <!-- Signup Modal -->
     <div class="modal-overlay" id="signupModal">
         <div class="modal-card">
-            <button class="modal-close" onclick="closeModal('signupModal')">&times;</button>
+            <button type="button" class="modal-close" data-close-modal="signupModal">&times;</button>
             <h3 style="margin-bottom: 0.5rem;">Create S.U.A.V.E. Account</h3>
             <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 1rem;">We'll email you a
                 verification link after you sign up. You'll need to confirm it before you can log in.</p>
-            <form onsubmit="handleSignup(event)">
+            <form id="signupForm">
                 <div class="form-group">
                     <label>CvSU Institutional Email Address</label>
                     <input type="email" class="form-control" id="signupEmail" required
@@ -642,7 +639,7 @@
                 </div>
                 <div class="form-group">
                     <label>System Role</label>
-                    <select class="form-control" id="signupRole" required onchange="toggleStaffCode()">
+                    <select class="form-control" id="signupRole" required>
                         <option value="student" selected>Student Organization Officer</option>
                         <option value="admin">OSAS (Administrator)</option>
                         <option value="adviser">Admin</option>
@@ -673,11 +670,11 @@
     <!-- Forgot Password Modal -->
     <div class="modal-overlay" id="forgotModal">
         <div class="modal-card">
-            <button class="modal-close" onclick="closeModal('forgotModal')">&times;</button>
+            <button type="button" class="modal-close" data-close-modal="forgotModal">&times;</button>
             <h3 style="margin-bottom: 1rem;">Reset Password</h3>
             <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem;">Enter your registered CvSU
                 institutional email address to receive a recovery code.</p>
-            <form onsubmit="handleForgot(event)">
+            <form id="forgotForm">
                 <div class="form-group">
                     <label>CvSU Email Address</label>
                     <input type="email" class="form-control" id="forgotEmail" required
@@ -692,7 +689,7 @@
                         Code</button>
                 </div>
                 <div style="text-align: center; margin-top: 1rem;">
-                    <a href="#" onclick="switchModal('forgotModal', 'resetPasswordModal')"
+                    <a href="#" data-switch-from="forgotModal" data-switch-to="resetPasswordModal"
                         style="font-size: 0.85rem; color: var(--primary); text-decoration: none;">Already have a
                         recovery code?</a>
                 </div>
@@ -703,12 +700,12 @@
     <!-- Reset Password Modal (Verify Code & Enter New Password) -->
     <div class="modal-overlay" id="resetPasswordModal">
         <div class="modal-card">
-            <button class="modal-close" onclick="closeModal('resetPasswordModal')">&times;</button>
+            <button type="button" class="modal-close" data-close-modal="resetPasswordModal">&times;</button>
             <h3 style="margin-bottom: 0.5rem;">Create New Password</h3>
             <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem;">
                 Enter the 6-digit recovery code sent to your email and your new password.
             </p>
-            <form onsubmit="handleResetPassword(event)">
+            <form id="resetPasswordForm">
                 <div class="form-group">
                     <label>CvSU Email Address</label>
                     <input type="email" class="form-control" id="resetEmail" required
@@ -737,10 +734,10 @@
                         style="padding: 8px 56px; width: auto;">Set New Password</button>
                 </div>
                 <div style="text-align: center; margin-top: 1rem;">
-                    <a href="#" onclick="switchModal('resetPasswordModal', 'forgotModal')"
+                    <a href="#" data-switch-from="resetPasswordModal" data-switch-to="forgotModal"
                         style="font-size: 0.85rem; color: var(--text-muted); text-decoration: none;">Resend code</a>
                     <span style="margin: 0 8px; color: var(--text-muted);">|</span>
-                    <a href="#" onclick="switchModal('resetPasswordModal', 'loginModal')"
+                    <a href="#" data-switch-from="resetPasswordModal" data-switch-to="loginModal"
                         style="font-size: 0.85rem; color: var(--primary); text-decoration: none;">Back to Login</a>
                 </div>
             </form>
@@ -756,7 +753,7 @@
                 <!-- Populated dynamically via script.js -->
             </div>
             <div style="text-align: center;">
-                <button class="btn btn-primary" onclick="closeModal('eventDetailsModal')"
+                <button type="button" class="btn btn-primary" data-close-modal="eventDetailsModal"
                     style="padding: 8px 56px; width: auto;">Exit</button>
             </div>
         </div>
@@ -765,7 +762,7 @@
     <!-- Confirm Proposal Modal Popup -->
     <div class="modal-overlay" id="confirmProposalModal">
         <div class="modal-card">
-            <button class="modal-close" type="button" onclick="cancelProposalConfirmation()">&times;</button>
+            <button type="button" class="modal-close js-cancel-proposal">&times;</button>
             <h3 style="margin-bottom: 0.5rem;">Confirm Event Proposal</h3>
             <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem;">Please review the details
                 below. Once confirmed, your proposal is sent to OSAS for review.</p>
@@ -773,10 +770,10 @@
                 <!-- Populated dynamically via script.js -->
             </div>
             <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 1.5rem;">
-                <button type="button" class="btn" onclick="cancelProposalConfirmation()"
-                    style="padding: 8px 24px; width: auto;">Go Back &amp; Edit</button>
+                <button type="button" class="btn js-cancel-proposal" style="padding: 8px 24px; width: auto;">Go Back
+                    &amp; Edit</button>
                 <button type="button" class="btn btn-primary" id="confirmProposalBtn"
-                    onclick="confirmProposalSubmission()" style="padding: 8px 24px; width: auto;">Confirm &amp;
+                    style="padding: 8px 24px; width: auto;">Confirm &amp;
                     Submit</button>
             </div>
         </div>
@@ -785,15 +782,15 @@
     <!-- Compliance Verify Confirmation Modal -->
     <div class="modal-overlay" id="complianceVerifyModal">
         <div class="modal-card">
-            <button class="modal-close" type="button" onclick="closeModal('complianceVerifyModal')">&times;</button>
+            <button type="button" class="modal-close" data-close-modal="complianceVerifyModal">&times;</button>
             <h3 style="margin-bottom: 0.5rem;">Confirm Verification</h3>
             <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 1.5rem;">Confirm that you have
                 checked the cleanliness photo and the equipment checklist for this submission. This marks it as
                 verified.</p>
             <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
-                <button type="button" class="btn" onclick="closeModal('complianceVerifyModal')"
+                <button type="button" class="btn" data-close-modal="complianceVerifyModal"
                     style="padding: 8px 24px; width: auto;">Cancel</button>
-                <button type="button" class="btn btn-primary" onclick="confirmComplianceVerification()"
+                <button type="button" class="btn btn-primary" id="confirmComplianceVerifyBtn"
                     style="padding: 8px 24px; width: auto;">Confirm Verification</button>
             </div>
         </div>
@@ -802,11 +799,11 @@
     <!-- Compliance Reject Reason Modal Popup -->
     <div class="modal-overlay" id="complianceRejectModal">
         <div class="modal-card">
-            <button class="modal-close" type="button" onclick="closeModal('complianceRejectModal')">&times;</button>
+            <button type="button" class="modal-close" data-close-modal="complianceRejectModal">&times;</button>
             <h3 style="margin-bottom: 1rem; color: var(--danger);">Reject Compliance Submission</h3>
             <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem;">Explain what is missing or
                 incorrect. The organization will be able to resubmit after reading this.</p>
-            <form onsubmit="handleComplianceRejectSubmit(event)">
+            <form id="complianceRejectForm">
                 <input type="hidden" id="complianceRejectBookingId">
                 <div class="form-group">
                     <label>Reason</label>
@@ -825,11 +822,11 @@
     <!-- Reject Reason Modal Popup -->
     <div class="modal-overlay" id="rejectModal">
         <div class="modal-card">
-            <button class="modal-close" onclick="closeModal('rejectModal')">&times;</button>
+            <button type="button" class="modal-close" data-close-modal="rejectModal">&times;</button>
             <h3 style="margin-bottom: 1rem; color: var(--danger);">Reject Event Proposal</h3>
             <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem;">Provide feedback or reason so
                 the student organization can review or modify the proposal.</p>
-            <form onsubmit="handleRejectSubmit(event)">
+            <form id="rejectProposalForm">
                 <input type="hidden" id="rejectProposalId">
                 <div class="form-group">
                     <label>Rejection Reason / Feedback</label>
@@ -848,21 +845,19 @@
     <!-- Photo Viewer Modal (cleanliness proof) -->
     <div class="modal-overlay" id="photoViewerModal">
         <div class="modal-card photo-viewer-card">
-            <button class="modal-close" type="button" onclick="closePhotoViewer()">&times;</button>
+            <button type="button" class="modal-close js-close-photo-viewer">&times;</button>
             <h3 style="margin-bottom: 0.25rem;">Cleanliness Proof</h3>
             <p id="photoViewerCaption"
                 style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem; overflow-wrap: anywhere;"></p>
             <div class="photo-viewer-stage">
-                <button type="button" class="photo-nav" id="photoPrevBtn" onclick="stepPhotoViewer(-1)"
-                    aria-label="Previous photo">&#8249;</button>
+                <button type="button" class="photo-nav" id="photoPrevBtn" aria-label="Previous photo">&#8249;</button>
                 <img id="photoViewerImg" class="photo-viewer-img" alt="Photo">
-                <button type="button" class="photo-nav" id="photoNextBtn" onclick="stepPhotoViewer(1)"
-                    aria-label="Next photo">&#8250;</button>
+                <button type="button" class="photo-nav" id="photoNextBtn" aria-label="Next photo">&#8250;</button>
             </div>
             <p id="photoViewerCounter"
                 style="text-align: center; font-size: 0.85rem; color: var(--text-muted); margin-top: 0.5rem;"></p>
             <div style="text-align: center; margin-top: 1rem;">
-                <button type="button" class="btn btn-primary" onclick="closePhotoViewer()"
+                <button type="button" class="btn btn-primary js-close-photo-viewer"
                     style="padding: 8px 56px; width: auto;">Close</button>
             </div>
         </div>

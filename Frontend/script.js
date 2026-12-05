@@ -32,7 +32,110 @@ let currentUser = {
 // Active Bookings Database Array
 let activeProposals = [];
 
+function bindStaticEvents() {
+    document.querySelectorAll('.js-toggle-sidebar').forEach(btn =>
+        btn.addEventListener('click', toggleSidebar)
+    );
+    document.querySelectorAll('.sidebar-menu a[data-view]').forEach(link =>
+        link.addEventListener('click', (e) => switchView(link.dataset.view, e))
+    );
+    document.getElementById('sidebarLogoutBtn')?.addEventListener('click', () => logout());
+
+    document.getElementById('calTodayBtn')?.addEventListener('click', resetToToday);
+    document.getElementById('calPrevBtn')?.addEventListener('click', () => changeMonth(-1));
+    document.getElementById('calNextBtn')?.addEventListener('click', () => changeMonth(1));
+    document.getElementById('generateQrBtn')?.addEventListener('click', triggerQRGeneration);
+
+    // Proposal form & inputs
+    document.getElementById('proposalForm')?.addEventListener('submit', submitProposal);
+    document.getElementById('propVenue')?.addEventListener('change', (e) => handleVenueChange(e.target));
+    document.getElementById('onlinePlatformSelect')?.addEventListener('change', (e) => handlePlatformChange(e.target));
+    document.getElementById('addResourceBtn')?.addEventListener('click', () => addResourceRow(true));
+    document.getElementById('noEquipmentCheck')?.addEventListener('change', toggleNoEquipment);
+
+    // Compliance form & photo drop zone
+    document.getElementById('complianceForm')?.addEventListener('submit', submitComplianceProof);
+    document.getElementById('complianceEventSelect')?.addEventListener('change', renderEquipmentChecklist);
+    document.getElementById('proofFile')?.addEventListener('change', handleProofInputChange);
+    document.getElementById('returnCheck')?.addEventListener('change', updateComplianceSubmitState);
+
+    const dropZone = document.getElementById('proofDropZone');
+    if (dropZone) {
+        dropZone.addEventListener('click', () => document.getElementById('proofFile')?.click());
+        dropZone.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                document.getElementById('proofFile')?.click();
+            }
+        });
+        dropZone.addEventListener('dragover', handleProofDragOver);
+        dropZone.addEventListener('dragleave', handleProofDragLeave);
+        dropZone.addEventListener('drop', handleProofDrop);
+    }
+
+    // Evaluation & settings forms
+    document.getElementById('surveyForm')?.addEventListener('submit', submitUXSurvey);
+    document.getElementById('settingsForm')?.addEventListener('submit', saveSettings);
+    document.getElementById('settingsThemeSelect')?.addEventListener('change', (e) => previewThemeChange(e.target.value));
+
+    // Auth & modal forms/buttons
+    document.getElementById('loginForm')?.addEventListener('submit', handleLogin);
+    document.getElementById('signupForm')?.addEventListener('submit', handleSignup);
+    document.getElementById('signupRole')?.addEventListener('change', toggleStaffCode);
+    document.getElementById('forgotForm')?.addEventListener('submit', handleForgot);
+    document.getElementById('resetPasswordForm')?.addEventListener('submit', handleResetPassword);
+
+    document.querySelectorAll('.js-cancel-proposal').forEach(btn =>
+        btn.addEventListener('click', cancelProposalConfirmation)
+    );
+    document.getElementById('confirmProposalBtn')?.addEventListener('click', confirmProposalSubmission);
+    document.getElementById('confirmComplianceVerifyBtn')?.addEventListener('click', confirmComplianceVerification);
+    document.getElementById('complianceRejectForm')?.addEventListener('submit', handleComplianceRejectSubmit);
+    document.getElementById('rejectProposalForm')?.addEventListener('submit', handleRejectSubmit);
+
+    document.querySelectorAll('.js-close-photo-viewer').forEach(btn =>
+        btn.addEventListener('click', closePhotoViewer)
+    );
+    document.getElementById('photoPrevBtn')?.addEventListener('click', () => stepPhotoViewer(-1));
+    document.getElementById('photoNextBtn')?.addEventListener('click', () => stepPhotoViewer(1));
+
+    // Delegated clicks for modal triggers and dynamically rendered buttons
+    document.addEventListener('click', (e) => {
+        const openBtn = e.target.closest('[data-open-modal]');
+        if (openBtn) {
+            openModal(openBtn.dataset.openModal);
+            return;
+        }
+
+        const closeBtn = e.target.closest('[data-close-modal]');
+        if (closeBtn) {
+            closeModal(closeBtn.dataset.closeModal);
+            return;
+        }
+
+        const switchBtn = e.target.closest('[data-switch-from]');
+        if (switchBtn) {
+            e.preventDefault();
+            switchModal(switchBtn.dataset.switchFrom, switchBtn.dataset.switchTo);
+            return;
+        }
+
+        const actionEl = e.target.closest('[data-action]');
+        if (!actionEl) return;
+
+        const { action, id, status, index } = actionEl.dataset;
+        if (action === 'update-proposal') updateProposalStatus(Number(id), status);
+        else if (action === 'toggle-desc') toggleDescription(Number(id));
+        else if (action === 'open-gallery') openProofGallery(Number(id), Number(index));
+        else if (action === 'verify-compliance') verifyCompliance(Number(id));
+        else if (action === 'reject-compliance') openComplianceRejectModal(Number(id));
+        else if (action === 'remove-proof') removeProofFile(Number(index));
+    });
+}
+
 document.addEventListener("DOMContentLoaded", () => {
+    bindStaticEvents();
+
     // 1. Theme: use the saved choice if there is one, otherwise follow the system's light/dark setting
     const savedTheme = localStorage.getItem('suave_theme');
     const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
@@ -167,23 +270,32 @@ function restoreViewFromHash() {
 }
 
 // Custom Theme-Aware Toast Notification Popup
-function showToast(message, type = 'success') {
+let toastHideTimer = null;
+function showToast(message, type = 'success', duration = 3000) {
+    if (toastHideTimer) {
+        clearTimeout(toastHideTimer);
+        toastHideTimer = null;
+    }
     const existingToast = document.getElementById('suave-toast');
     if (existingToast) existingToast.remove();
 
     const toast = document.createElement('div');
     toast.id = 'suave-toast';
+    toast.setAttribute('role', 'status');
+    toast.setAttribute('aria-live', 'polite');
     toast.innerText = message;
 
     toast.style.position = 'fixed';
     toast.style.bottom = '30px';
     toast.style.right = '30px';
+    toast.style.maxWidth = '380px';
     toast.style.backgroundColor = type === 'error' ? 'var(--danger)' : 'var(--bg-secondary)';
     toast.style.color = type === 'error' ? '#ffffff' : 'var(--text-main)';
     toast.style.border = '1px solid var(--border-color)';
+    toast.style.borderLeft = type === 'error' ? '4px solid #ffffff' : '4px solid var(--success)';
     toast.style.padding = '14px 22px';
     toast.style.borderRadius = '10px';
-    toast.style.boxShadow = '0 10px 25px -5px rgba(0, 0, 0, 0.3)';
+    toast.style.boxShadow = '0 10px 25px -5px rgba(0, 0, 0, 0.35)';
     toast.style.zIndex = '99999';
     toast.style.fontWeight = '600';
     toast.style.fontSize = '0.9rem';
@@ -201,11 +313,12 @@ function showToast(message, type = 'success') {
         toast.style.transform = 'translateY(0)';
     });
 
-    setTimeout(() => {
+    toastHideTimer = setTimeout(() => {
         toast.style.opacity = '0';
         toast.style.transform = 'translateY(20px)';
         setTimeout(() => toast.remove(), 300);
-    }, 3000);
+        toastHideTimer = null;
+    }, duration);
 }
 
 // Fetch Bookings from Backend API / MySQL Database
@@ -320,8 +433,7 @@ function switchView(viewName, event) {
     if (targetView) targetView.classList.add('active');
 
     // Highlight the matching sidebar item (works for clicks, logout and restored views)
-    const navLink = Array.from(document.querySelectorAll('.sidebar-menu li a'))
-        .find(a => (a.getAttribute('onclick') || '').includes(`switchView('${viewName}'`));
+    const navLink = document.querySelector(`.sidebar-menu li a[data-view="${viewName}"]`);
     if (navLink) navLink.parentElement.classList.add('active');
 
     // Remember the current tab in the URL (#proposals etc.) so a page refresh stays on it
@@ -441,7 +553,7 @@ function renderCalendar() {
 
         if (matchedProposals.length > 0) {
             cell.style.cursor = 'pointer';
-            cell.onclick = () => showEventDetails(dateKey, matchedProposals);
+            cell.addEventListener('click', () => showEventDetails(dateKey, matchedProposals));
 
             matchedProposals.forEach(matchedProposal => {
                 const badge = document.createElement('div');
@@ -468,7 +580,7 @@ function showEventDetails(dateKey, proposals) {
     proposals.forEach((prop, index) => {
         let pdfLinkHtml = '';
         if (prop.proposalFile) {
-            pdfLinkHtml = `<span style="font-size: 0.85rem; color: var(--text-muted);">Proposal PDF:</span> <a href="/uploads/${encodeURIComponent(prop.proposalFile)}" target="_blank" style="color: var(--primary); text-decoration: underline;">View Uploaded Document</a><br>`;
+            pdfLinkHtml = `<span style="font-size: 0.85rem; color: var(--text-muted);">Proposal PDF:</span> <a href="/uploads/${encodeURIComponent(prop.proposalFile)}" target="_blank" rel="noopener noreferrer" style="color: var(--primary); text-decoration: underline;">View Uploaded Document</a><br>`;
         }
 
         html += `
@@ -500,6 +612,7 @@ function renderProposalsTable() {
 
     activeProposals.forEach(prop => {
         const tr = document.createElement('tr');
+        const safeId = Number(prop.id);
 
         let badgeClass = 'badge-pending';
         let statusDisplay = prop.status;
@@ -527,8 +640,8 @@ function renderProposalsTable() {
             if (isOsasApprover) {
                 actionButtons = `
                     <div style="margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px;">
-                      <button class="btn" style="padding: 4px 10px; font-size: 0.75rem; background: var(--success); color: white; border: none; cursor: pointer;" onclick="updateProposalStatus(${prop.id}, 'Under Review - Adviser')">OSAS Approve</button>
-                      <button class="btn" style="padding: 4px 10px; font-size: 0.75rem; background: var(--danger); color: white; border: none; cursor: pointer;" onclick="updateProposalStatus(${prop.id}, 'Rejected')">Reject</button>
+                      <button type="button" class="btn" style="padding: 4px 10px; font-size: 0.75rem; background: var(--success); color: white; border: none; cursor: pointer;" data-action="update-proposal" data-id="${safeId}" data-status="Under Review - Adviser">OSAS Approve</button>
+                      <button type="button" class="btn" style="padding: 4px 10px; font-size: 0.75rem; background: var(--danger); color: white; border: none; cursor: pointer;" data-action="update-proposal" data-id="${safeId}" data-status="Rejected">Reject</button>
                     </div>
                 `;
             } else if (isFinalApprover) {
@@ -540,8 +653,8 @@ function renderProposalsTable() {
             if (isFinalApprover) {
                 actionButtons = `
                     <div style="margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px;">
-                      <button class="btn" style="padding: 4px 10px; font-size: 0.75rem; background: var(--success); color: white; border: none; cursor: pointer;" onclick="updateProposalStatus(${prop.id}, 'Approved')">Final Approve</button>
-                      <button class="btn" style="padding: 4px 10px; font-size: 0.75rem; background: var(--danger); color: white; border: none; cursor: pointer;" onclick="updateProposalStatus(${prop.id}, 'Rejected')">Reject</button>
+                      <button type="button" class="btn" style="padding: 4px 10px; font-size: 0.75rem; background: var(--success); color: white; border: none; cursor: pointer;" data-action="update-proposal" data-id="${safeId}" data-status="Approved">Final Approve</button>
+                      <button type="button" class="btn" style="padding: 4px 10px; font-size: 0.75rem; background: var(--danger); color: white; border: none; cursor: pointer;" data-action="update-proposal" data-id="${safeId}" data-status="Rejected">Reject</button>
                     </div>
                 `;
             } else if (isOsasApprover) {
@@ -556,7 +669,7 @@ function renderProposalsTable() {
 
         let pdfFileLink = '';
         if (prop.proposalFile) {
-            pdfFileLink = `<br><small><a href="/uploads/${encodeURIComponent(prop.proposalFile)}" target="_blank" style="color:var(--primary); text-decoration:underline;"><i data-lucide="file-text" style="width:12px; height:12px; vertical-align:middle;"></i> View PDF Proposal</a></small>`;
+            pdfFileLink = `<br><small><a href="/uploads/${encodeURIComponent(prop.proposalFile)}" target="_blank" rel="noopener noreferrer" style="color:var(--primary); text-decoration:underline;"><i data-lucide="file-text" style="width:12px; height:12px; vertical-align:middle;"></i> View PDF Proposal</a></small>`;
         }
 
         const timeRange = formatTimeRange(prop.startTime, prop.endTime);
@@ -565,7 +678,7 @@ function renderProposalsTable() {
           <td>
             <strong>${escapeHtml(prop.title)}</strong><br>
             <small style="color:var(--text-muted);">${escapeHtml(prop.date)}${timeRange ? ' | ' + escapeHtml(timeRange) : ''} | ${escapeHtml(prop.venue)}</small>
-            ${prop.description ? `<div class="desc-wrap"><div class="desc-clamp${expandedDescriptions.has(String(prop.id)) ? ' expanded' : ''}" id="desc-${Number(prop.id)}">"${escapeHtml(prop.description)}"</div><button type="button" class="read-more-btn" id="descBtn-${Number(prop.id)}" onclick="toggleDescription(${Number(prop.id)})" style="display:none;">Read more</button></div>` : ''}
+            ${prop.description ? `<div class="desc-wrap"><div class="desc-clamp${expandedDescriptions.has(String(prop.id)) ? ' expanded' : ''}" id="desc-${safeId}">"${escapeHtml(prop.description)}"</div><button type="button" class="read-more-btn" id="descBtn-${safeId}" data-action="toggle-desc" data-id="${safeId}" style="display:none;">Read more</button></div>` : ''}
             ${pdfFileLink}
           </td>
           <td>${escapeHtml(prop.venue)}</td>
@@ -632,7 +745,7 @@ async function updateProposalStatus(id, newStatus) {
 
 async function handleRejectSubmit(event) {
     event.preventDefault();
-    const id = parseInt(document.getElementById('rejectProposalId').value);
+    const id = parseInt(document.getElementById('rejectProposalId').value, 10);
     const reason = document.getElementById('rejectReasonInput').value.trim();
 
     closeModal('rejectModal');
@@ -697,7 +810,10 @@ async function handleLogin(event) {
     const errorDiv = document.getElementById('loginError');
 
     if (!validateCvSUEmail(email)) {
-        if (errorDiv) errorDiv.style.display = 'block';
+        if (errorDiv) {
+            errorDiv.innerText = 'Access denied. Only @cvsu.edu.ph institutional emails are permitted.';
+            errorDiv.style.display = 'block';
+        }
         emailInput.focus();
         return;
     }
@@ -756,7 +872,7 @@ function offerResendVerification(errorDiv, email) {
     link.style.display = 'inline-block';
     link.style.marginTop = '6px';
     link.style.textDecoration = 'underline';
-    link.onclick = async (e) => {
+    link.addEventListener('click', async (e) => {
         e.preventDefault();
         link.innerText = 'Sending...';
         try {
@@ -773,7 +889,7 @@ function offerResendVerification(errorDiv, email) {
         } finally {
             link.remove();
         }
-    };
+    });
     errorDiv.appendChild(document.createElement('br'));
     errorDiv.appendChild(link);
 }
@@ -846,11 +962,13 @@ async function handleSignup(event) {
 
         if (data.requiresVerification) {
             // Do not log the account in yet - it still needs to confirm the email first
+            document.getElementById('signupForm')?.reset();
+            toggleStaffCode();
             closeModal('signupModal');
-            showToast(data.message || 'Account created! Please check your email to verify it.');
             const loginEmailInput = document.getElementById('loginEmail');
             if (loginEmailInput) loginEmailInput.value = email;
             openModal('loginModal');
+            showToast(data.message || 'Account created! Please check your email to verify it.', 'success', 6000);
             return;
         }
 
@@ -865,10 +983,12 @@ async function handleSignup(event) {
 
         localStorage.setItem('suave_current_user', JSON.stringify(currentUser));
 
+        document.getElementById('signupForm')?.reset();
+        toggleStaffCode();
         closeModal('signupModal');
         updateHeaderForLoggedIn();
         fetchProposalsFromDB();
-        showToast('Account created successfully!');
+        showToast(`Account created! Welcome, ${currentUser.displayName}.`, 'success', 5000);
     } catch (err) {
         console.error('Signup network error:', err);
         showToast('Server connection failed.', 'error');
@@ -1095,6 +1215,19 @@ function logout(silent) {
 
     localStorage.removeItem('suave_current_user');
 
+    // Clear any residual login form values and errors on logout
+    const loginForm = document.getElementById('loginForm');
+    if (loginForm) loginForm.reset();
+    const loginEmail = document.getElementById('loginEmail');
+    if (loginEmail) loginEmail.value = '';
+    const loginPassword = document.getElementById('loginPassword');
+    if (loginPassword) loginPassword.value = '';
+    const loginError = document.getElementById('loginError');
+    if (loginError) {
+        loginError.style.display = 'none';
+        loginError.innerText = 'Access denied. Only @cvsu.edu.ph institutional emails are permitted.';
+    }
+
     const appContainer = document.getElementById('appContainer');
     if (appContainer) {
         appContainer.classList.remove('mobile-open');
@@ -1111,8 +1244,8 @@ function logout(silent) {
     const actionContainer = document.getElementById('auth-header-actions');
     if (actionContainer) {
         actionContainer.innerHTML = `
-      <button class="btn" onclick="openModal('loginModal')"><i data-lucide="log-in"></i> Log In</button>
-      <button class="btn btn-primary" onclick="openModal('signupModal')"><i data-lucide="user-plus"></i> Sign Up</button>
+      <button type="button" class="btn" data-open-modal="loginModal"><i data-lucide="log-in"></i> Log In</button>
+      <button type="button" class="btn btn-primary" data-open-modal="signupModal"><i data-lucide="user-plus"></i> Sign Up</button>
     `;
     }
 
@@ -1376,7 +1509,7 @@ function addResourceRow(removable) {
         ${removable ? '<button type="button" class="resource-remove" title="Remove this row" aria-label="Remove this row">&times;</button>' : '<span class="resource-remove-spacer"></span>'}
     `;
     if (removable) {
-        row.querySelector('.resource-remove').onclick = () => row.remove();
+        row.querySelector('.resource-remove').addEventListener('click', () => row.remove());
     }
     container.appendChild(row);
 }
@@ -1732,10 +1865,11 @@ function renderComplianceTable() {
     }
 
     tbody.innerHTML = submissions.map(p => {
+        const safeId = Number(p.id);
         const submittedOn = p.complianceSubmittedAt ? new Date(p.complianceSubmittedAt).toLocaleString() : '—';
         const photoUrls = (p.cleanlinessPhotos && p.cleanlinessPhotos.length ? p.cleanlinessPhotos : [p.cleanlinessProof])
             .map(name => `/uploads/${encodeURIComponent(name)}`);
-        const proofHtml = `<div class="proof-grid">${photoUrls.map((url, i) => `<img src="${url}" alt="Cleanliness proof ${i + 1} for ${escapeHtml(p.title)}" class="proof-thumb" title="Click to enlarge" onclick="openProofGallery(${Number(p.id)}, ${i})">`).join('')}</div>
+        const proofHtml = `<div class="proof-grid">${photoUrls.map((url, i) => `<img src="${url}" alt="Cleanliness proof ${i + 1} for ${escapeHtml(p.title)}" class="proof-thumb" title="Click to enlarge" data-action="open-gallery" data-id="${safeId}" data-index="${i}">`).join('')}</div>
               <small style="color: var(--text-muted);">${photoUrls.length} photo${photoUrls.length === 1 ? '' : 's'}</small>`;
 
         const checklistHtml = p.equipmentChecklist.length
@@ -1759,8 +1893,8 @@ function renderComplianceTable() {
         } else {
             verificationHtml = `<span class="badge badge-pending">Awaiting verification</span><br>
                <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px;">
-                 <button class="btn btn-primary" style="padding: 4px 12px; width: auto; font-size: 0.8rem;" onclick="verifyCompliance(${Number(p.id)})">Verify</button>
-                 <button class="btn" style="padding: 4px 12px; width: auto; font-size: 0.8rem; background-color: var(--danger); color: #fff; border: none;" onclick="openComplianceRejectModal(${Number(p.id)})">Reject</button>
+                 <button type="button" class="btn btn-primary" style="padding: 4px 12px; width: auto; font-size: 0.8rem;" data-action="verify-compliance" data-id="${safeId}">Verify</button>
+                 <button type="button" class="btn" style="padding: 4px 12px; width: auto; font-size: 0.8rem; background-color: var(--danger); color: #fff; border: none;" data-action="reject-compliance" data-id="${safeId}">Reject</button>
                </div>`;
         }
 
@@ -1824,7 +1958,7 @@ function openComplianceRejectModal(bookingId) {
 
 async function handleComplianceRejectSubmit(event) {
     event.preventDefault();
-    const bookingId = parseInt(document.getElementById('complianceRejectBookingId').value);
+    const bookingId = parseInt(document.getElementById('complianceRejectBookingId').value, 10);
     const reason = document.getElementById('complianceRejectReasonInput').value.trim();
 
     closeModal('complianceRejectModal');
@@ -2025,7 +2159,7 @@ function renderProofPreviews() {
             <div class="proof-file">
                 <span class="proof-file-name" title="${escapeHtml(file.name)}">${escapeHtml(file.name)}</span>
                 <small class="proof-file-size">${escapeHtml(formatFileSize(file.size))}</small>
-                <button type="button" onclick="removeProofFile(${i})" title="Remove this photo" aria-label="Remove ${escapeHtml(file.name)}">&times;</button>
+                <button type="button" data-action="remove-proof" data-index="${i}" title="Remove this photo" aria-label="Remove ${escapeHtml(file.name)}">&times;</button>
             </div>
         `).join('');
     }
