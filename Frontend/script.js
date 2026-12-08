@@ -268,6 +268,7 @@ function restoreViewFromHash() {
 
     // Logged-out visitors only have the calendar and evaluation tabs; fall back quietly
     if (currentUser.role === 'guest' && view !== 'calendar' && view !== 'evaluation' && view !== 'about') return;
+    if (view === 'evaluation' && isEvaluationHiddenForRole()) return;
 
     switchView(view);
 }
@@ -412,6 +413,7 @@ function previewThemeChange(theme) {
     if (window.lucide) {
         lucide.createIcons();
     }
+    updateEvaluationTabVisibility();
 }
 
 // View Switching Logic & Role-Based UI Adjustments
@@ -426,6 +428,11 @@ function switchView(viewName, event) {
     if (currentUser.role === 'guest' && viewName !== 'calendar' && viewName !== 'evaluation' && viewName !== 'about') {
         showToast("Please log in or sign up to access system modules.", "error");
         openModal('loginModal');
+        return;
+    }
+
+    if (viewName === 'evaluation' && isEvaluationHiddenForRole()) {
+        switchView('calendar');
         return;
     }
 
@@ -612,7 +619,9 @@ function renderProposalsTable() {
     const normalizedRole = (currentUser.role || '').toLowerCase();
     const isOsasApprover = normalizedRole === 'admin' || normalizedRole === 'osas';
     const isFinalApprover = normalizedRole === 'adviser';
+    const role = (currentUser.role || '').toLowerCase();
     const isStaff = isStaffRole();
+    const canReviewCompliance = role === 'admin' || role === 'adviser';
 
     activeProposals.forEach(prop => {
         const tr = document.createElement('tr');
@@ -1165,6 +1174,21 @@ async function handleResetPassword(event) {
 }
 
 // Update Header & Sidebar Footer with Correct Clean Role Badges (OSAS & Admin)
+function isEvaluationHiddenForRole() {
+    const role = (currentUser.role || '').toLowerCase();
+    return role === 'admin' || role === 'adviser';
+}
+
+function updateEvaluationTabVisibility() {
+    const evalTabLi = document.querySelector('.sidebar-menu li a[data-view="evaluation"]')?.parentElement;
+    if (!evalTabLi) return;
+    const hidden = isEvaluationHiddenForRole();
+    evalTabLi.style.display = hidden ? 'none' : '';
+    if (hidden && document.getElementById('view-evaluation')?.classList.contains('active')) {
+        switchView('calendar');
+    }
+}
+
 function updateHeaderForLoggedIn() {
     const roleBadgeColors = {
         student: 'var(--primary)',
@@ -1216,6 +1240,7 @@ function updateHeaderForLoggedIn() {
     if (window.lucide) {
         lucide.createIcons();
     }
+    updateEvaluationTabVisibility();
 }
 
 function logout(silent) {
@@ -1269,6 +1294,7 @@ function logout(silent) {
         lucide.createIcons();
     }
     renderProposalsTable();
+    updateEvaluationTabVisibility();
     if (silent !== true) showToast('Logged out successfully.');
 }
 
@@ -1875,7 +1901,9 @@ function renderComplianceTable() {
         return;
     }
 
+    const role = (currentUser.role || '').toLowerCase();
     const isStaff = isStaffRole();
+    const canReviewCompliance = role === 'admin' || role === 'adviser';
 
     tbody.innerHTML = submissions.map(p => {
         const safeId = Number(p.id);
@@ -1910,12 +1938,18 @@ function renderComplianceTable() {
                <br><small style="color: var(--text-muted);">Waiting for resubmission</small>
                ${deleteComplianceBtnHtml ? `<div style="margin-top: 6px;">${deleteComplianceBtnHtml}</div>` : ''}`;
         } else {
-            verificationHtml = `<span class="badge badge-pending">Awaiting verification</span><br>
-               <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px;">
-                 <button type="button" class="btn btn-primary" style="padding: 4px 12px; width: auto; font-size: 0.8rem;" data-action="verify-compliance" data-id="${safeId}">Verify</button>
-                 <button type="button" class="btn" style="padding: 4px 12px; width: auto; font-size: 0.8rem; background-color: var(--danger); color: #fff; border: none;" data-action="reject-compliance" data-id="${safeId}">Reject</button>
+            const reviewBtnsHtml = canReviewCompliance
+                ? `<button type="button" class="btn btn-primary" style="padding: 4px 12px; width: auto; font-size: 0.8rem;" data-action="verify-compliance" data-id="${safeId}">Verify</button>
+                 <button type="button" class="btn" style="padding: 4px 12px; width: auto; font-size: 0.8rem; background-color: var(--danger); color: #fff; border: none;" data-action="reject-compliance" data-id="${safeId}">Reject</button>`
+                : '';
+            const actionsHtml = (reviewBtnsHtml || deleteComplianceBtnHtml)
+                ? `<div style="display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px;">
+                 ${reviewBtnsHtml}
                  ${deleteComplianceBtnHtml}
-               </div>`;
+               </div>`
+                : '';
+            verificationHtml = `<span class="badge badge-pending">Awaiting verification</span><br>
+               ${actionsHtml}`;
         }
 
         return `

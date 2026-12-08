@@ -7,6 +7,8 @@ namespace SuaveApi.Endpoints;
 
 public static class ComplianceEndpoints
 {
+    private static readonly string[] ComplianceReviewRoles = { "admin", "adviser" };
+
     public static void MapComplianceEndpoints(this WebApplication app)
     {
         // 5b. Student submits post-event compliance (photos + equipment checklist + remarks + certification)
@@ -139,10 +141,10 @@ public static class ComplianceEndpoints
             return Results.Json(new { success = true });
         }).DisableAntiforgery();
 
-        // 5c. OSAS / Admin verifies (signs off) a compliance submission
+        // 5c. Admin / Adviser verifies (signs off) a compliance submission
         app.MapPut("/api/compliance/{id}/verify", async (HttpContext ctx, int id) =>
         {
-            var (err, user) = await AuthFilters.RequireRoleAsync(ctx, Roles.StaffRoles);
+            var (err, user) = await AuthFilters.RequireRoleAsync(ctx, ComplianceReviewRoles);
             if (err is not null) return err;
 
             using var db = Db.Open();
@@ -164,10 +166,10 @@ public static class ComplianceEndpoints
             return Results.Json(new { success = true });
         });
 
-        // 5d. OSAS / Admin rejects a compliance submission (e.g. unclear photo, wrong/missing equipment entries)
+        // 5d. Admin / Adviser rejects a compliance submission (e.g. unclear photo, wrong/missing equipment entries)
         app.MapPut("/api/compliance/{id}/reject", async (HttpContext ctx, int id, RejectBody body) =>
         {
-            var (err, user) = await AuthFilters.RequireRoleAsync(ctx, Roles.StaffRoles);
+            var (err, user) = await AuthFilters.RequireRoleAsync(ctx, ComplianceReviewRoles);
             if (err is not null) return err;
 
             var reason = (body.Reason ?? "").Trim();
