@@ -586,10 +586,10 @@ function showEventDetails(dateKey, proposals) {
         html += `
             <div style="margin-bottom: ${index < proposals.length - 1 ? '1rem' : '0'}; padding-bottom: ${index < proposals.length - 1 ? '1rem' : '0'}; border-bottom: ${index < proposals.length - 1 ? '1px solid var(--border-color)' : 'none'};">
                 <strong style="font-size: 1rem; color: var(--primary); display: block; margin-bottom: 4px;">${escapeHtml(prop.title)}</strong>
-                <span style="font-size: 0.85rem; color: var(--text-muted);">Created By:</span> <strong>${escapeHtml(creatorName)}</strong><br>
                 <span style="font-size: 0.85rem; color: var(--text-muted);">Organization:</span> <strong>${escapeHtml(prop.organizationName || 'N/A')}</strong><br>
                 <span style="font-size: 0.85rem; color: var(--text-muted);">Venue:</span> <strong>${escapeHtml(prop.venue)}</strong><br>
                 ${formatTimeRange(prop.startTime, prop.endTime) ? `<span style="font-size: 0.85rem; color: var(--text-muted);">Time:</span> <strong>${escapeHtml(formatTimeRange(prop.startTime, prop.endTime))}</strong><br>` : ''}
+                <span style="font-size: 0.85rem; color: var(--text-muted);">Created By:</span> <strong>${escapeHtml(creatorName)}</strong><br>
             </div>
         `;
     });
