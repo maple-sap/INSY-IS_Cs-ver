@@ -43,3 +43,9 @@ C:\Users\James\.antigravity-ide\Projects\S.U.A.V.E Prototype C# ver\Backend\obj\
 C:\Users\James\.antigravity-ide\Projects\S.U.A.V.E Prototype C# ver\Backend\obj\Debug\net8.0\SuaveApi.pdb
 C:\Users\James\.antigravity-ide\Projects\S.U.A.V.E Prototype C# ver\Backend\obj\Debug\net8.0\SuaveApi.genruntimeconfig.cache
 C:\Users\James\.antigravity-ide\Projects\S.U.A.V.E Prototype C# ver\Backend\obj\Debug\net8.0\ref\SuaveApi.dll
+C:\Users\James\AppData\Local\Temp\suave_build_check\SuaveApi.staticwebassets.endpoints.json
+C:\Users\James\AppData\Local\Temp\suave_build_check\SuaveApi.exe
+C:\Users\James\AppData\Local\Temp\suave_build_check\SuaveApi.deps.json
+C:\Users\James\AppData\Local\Temp\suave_build_check\SuaveApi.runtimeconfig.json
+C:\Users\James\AppData\Local\Temp\suave_build_check\SuaveApi.dll
+C:\Users\James\AppData\Local\Temp\suave_build_check\SuaveApi.pdb

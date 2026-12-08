@@ -21,11 +21,13 @@ public static class ProposalEndpoints
             if (user is null)
             {
                 var publicRows = await db.QueryAsync(@"
-                    SELECT id, title, description, organization_name, event_date, start_time, end_time,
-                           venue, status, google_form_url, max_participants, current_registered, resources_needed
-                    FROM bookings
-                    WHERE status = 'Approved'
-                    ORDER BY event_date ASC");
+                    SELECT b.id, b.title, b.description, b.organization_name, b.event_date, b.start_time, b.end_time,
+                           b.venue, b.status, b.google_form_url, b.max_participants, b.current_registered, b.resources_needed,
+                           u.display_name AS submitted_by
+                    FROM bookings b
+                    LEFT JOIN users u ON u.id = b.user_id
+                    WHERE b.status = 'Approved'
+                    ORDER BY b.event_date ASC");
                 return Results.Json(JsonHelpers.ToDictList(publicRows));
             }
 
@@ -172,6 +174,36 @@ public static class ProposalEndpoints
                 return Results.Json(new { error = "This proposal was just updated by someone else. Please refresh." }, statusCode: 409);
 
             return Results.Json(new { success = true, status, message = "Proposal status updated successfully in database." });
+        });
+
+        // 5a. Delete a single proposal/booking row (OSAS, Admin, or Adviser only)
+        app.MapDelete("/api/proposals/{id:int}", async (HttpContext ctx, int id) =>
+        {
+            var (err, _) = await AuthFilters.RequireRoleAsync(ctx, Roles.StaffRoles);
+            if (err is not null) return err;
+
+            using var db = Db.Open();
+            var booking = await db.QueryFirstOrDefaultAsync(
+                "SELECT id, proposal_file, cleanliness_proof, cleanliness_photos FROM bookings WHERE id = @id",
+                new { id });
+
+            if (booking is null)
+                return Results.Json(new { error = $"No booking found with ID {id}." }, statusCode: 404);
+
+            var filesToDelete = new List<string?>
+            {
+                (string?)booking.proposal_file,
+                (string?)booking.cleanliness_proof
+            };
+            filesToDelete.AddRange(UploadHelper.ParseFilenameArray((string?)booking.cleanliness_photos));
+
+            var affected = await db.ExecuteAsync("DELETE FROM bookings WHERE id = @id", new { id });
+            if (affected == 0)
+                return Results.Json(new { error = $"No booking found with ID {id}." }, statusCode: 404);
+
+            UploadHelper.DeleteUploadedFiles(filesToDelete);
+
+            return Results.Json(new { success = true, deletedId = id });
         });
     }
 }

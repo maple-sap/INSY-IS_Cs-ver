@@ -90,6 +90,7 @@ function bindStaticEvents() {
     );
     document.getElementById('confirmProposalBtn')?.addEventListener('click', confirmProposalSubmission);
     document.getElementById('confirmComplianceVerifyBtn')?.addEventListener('click', confirmComplianceVerification);
+    document.getElementById('confirmDeleteRecordBtn')?.addEventListener('click', confirmDeleteRecord);
     document.getElementById('complianceRejectForm')?.addEventListener('submit', handleComplianceRejectSubmit);
     document.getElementById('rejectProposalForm')?.addEventListener('submit', handleRejectSubmit);
 
@@ -125,10 +126,12 @@ function bindStaticEvents() {
 
         const { action, id, status, index } = actionEl.dataset;
         if (action === 'update-proposal') updateProposalStatus(Number(id), status);
+        else if (action === 'delete-proposal') openDeleteRecordModal('proposal', Number(id));
         else if (action === 'toggle-desc') toggleDescription(Number(id));
         else if (action === 'open-gallery') openProofGallery(Number(id), Number(index));
         else if (action === 'verify-compliance') verifyCompliance(Number(id));
         else if (action === 'reject-compliance') openComplianceRejectModal(Number(id));
+        else if (action === 'delete-compliance') openDeleteRecordModal('compliance', Number(id));
         else if (action === 'remove-proof') removeProofFile(Number(index));
     });
 }
@@ -578,20 +581,15 @@ function showEventDetails(dateKey, proposals) {
 
     let html = '';
     proposals.forEach((prop, index) => {
-        let pdfLinkHtml = '';
-        if (prop.proposalFile) {
-            pdfLinkHtml = `<span style="font-size: 0.85rem; color: var(--text-muted);">Proposal PDF:</span> <a href="/uploads/${encodeURIComponent(prop.proposalFile)}" target="_blank" rel="noopener noreferrer" style="color: var(--primary); text-decoration: underline;">View Uploaded Document</a><br>`;
-        }
+        const creatorName = (prop.submittedBy || prop.organizationName || '').trim() || 'Unknown Creator';
 
         html += `
             <div style="margin-bottom: ${index < proposals.length - 1 ? '1rem' : '0'}; padding-bottom: ${index < proposals.length - 1 ? '1rem' : '0'}; border-bottom: ${index < proposals.length - 1 ? '1px solid var(--border-color)' : 'none'};">
                 <strong style="font-size: 1rem; color: var(--primary); display: block; margin-bottom: 4px;">${escapeHtml(prop.title)}</strong>
+                <span style="font-size: 0.85rem; color: var(--text-muted);">Created By:</span> <strong>${escapeHtml(creatorName)}</strong><br>
                 <span style="font-size: 0.85rem; color: var(--text-muted);">Organization:</span> <strong>${escapeHtml(prop.organizationName || 'N/A')}</strong><br>
                 <span style="font-size: 0.85rem; color: var(--text-muted);">Venue:</span> <strong>${escapeHtml(prop.venue)}</strong><br>
                 ${formatTimeRange(prop.startTime, prop.endTime) ? `<span style="font-size: 0.85rem; color: var(--text-muted);">Time:</span> <strong>${escapeHtml(formatTimeRange(prop.startTime, prop.endTime))}</strong><br>` : ''}
-                ${prop.description ? `<span style="font-size: 0.85rem; color: var(--text-muted);">Description:</span> ${escapeHtml(prop.description)}<br>` : ''}
-                ${prop.resourcesNeeded ? `<span style="font-size: 0.85rem; color: var(--text-muted);">Resources Needed:</span> ${escapeHtml(prop.resourcesNeeded)}<br>` : ''}
-                ${pdfLinkHtml}
             </div>
         `;
     });
@@ -601,6 +599,11 @@ function showEventDetails(dateKey, proposals) {
 }
 
 // Render Proposals Table Dynamically with Multi-Tier Approval Workflow & Legacy Fallback
+function isStaffRole() {
+    const role = (currentUser.role || '').toLowerCase();
+    return role === 'admin' || role === 'osas' || role === 'adviser';
+}
+
 function renderProposalsTable() {
     const tbody = document.getElementById('proposalTableBody');
     if (!tbody) return;
@@ -609,10 +612,12 @@ function renderProposalsTable() {
     const normalizedRole = (currentUser.role || '').toLowerCase();
     const isOsasApprover = normalizedRole === 'admin' || normalizedRole === 'osas';
     const isFinalApprover = normalizedRole === 'adviser';
+    const isStaff = isStaffRole();
 
     activeProposals.forEach(prop => {
         const tr = document.createElement('tr');
         const safeId = Number(prop.id);
+        tr.dataset.proposalId = String(safeId);
 
         let badgeClass = 'badge-pending';
         let statusDisplay = prop.status;
@@ -673,6 +678,9 @@ function renderProposalsTable() {
         }
 
         const timeRange = formatTimeRange(prop.startTime, prop.endTime);
+        const deleteBtnHtml = isStaff
+            ? `<button type="button" class="btn" style="padding: 3px 8px; width: auto; font-size: 0.72rem; background: var(--danger); color: #fff; border: none; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;" title="Delete proposal" data-action="delete-proposal" data-id="${safeId}"><i data-lucide="trash-2" style="width: 12px; height: 12px;"></i> Delete</button>`
+            : '';
 
         tr.innerHTML = `
           <td>
@@ -683,7 +691,10 @@ function renderProposalsTable() {
           </td>
           <td>${escapeHtml(prop.venue)}</td>
           <td>
-            <span class="badge ${badgeClass}">${statusDisplay}</span>
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
+              <span class="badge ${badgeClass}">${statusDisplay}</span>
+              ${deleteBtnHtml}
+            </div>
             ${reasonHtml}
             ${actionButtons}
           </td>
@@ -1864,6 +1875,8 @@ function renderComplianceTable() {
         return;
     }
 
+    const isStaff = isStaffRole();
+
     tbody.innerHTML = submissions.map(p => {
         const safeId = Number(p.id);
         const submittedOn = p.complianceSubmittedAt ? new Date(p.complianceSubmittedAt).toLocaleString() : '—';
@@ -1881,25 +1894,32 @@ function renderComplianceTable() {
             : '<small style="color: var(--text-muted);">No equipment requested</small>';
 
         const reviewedOn = p.complianceVerifiedAt ? new Date(p.complianceVerifiedAt).toLocaleString() : '';
+        const deleteComplianceBtnHtml = isStaff
+            ? `<button type="button" class="btn" style="padding: 4px 10px; width: auto; font-size: 0.75rem; background-color: var(--danger); color: #fff; border: none; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;" title="Delete compliance record" data-action="delete-compliance" data-id="${safeId}"><i data-lucide="trash-2" style="width: 12px; height: 12px;"></i> Delete</button>`
+            : '';
+
         let verificationHtml;
         if (p.complianceStatus === 'Verified') {
             verificationHtml = `<span class="badge badge-approved">Verified</span><br>
-               <small style="color: var(--text-muted);">by ${escapeHtml(p.verifiedByName || 'staff')}<br>${escapeHtml(reviewedOn)}</small>`;
+               <small style="color: var(--text-muted);">by ${escapeHtml(p.verifiedByName || 'staff')}<br>${escapeHtml(reviewedOn)}</small>
+               ${deleteComplianceBtnHtml ? `<div style="margin-top: 6px;">${deleteComplianceBtnHtml}</div>` : ''}`;
         } else if (p.complianceStatus === 'Rejected') {
             verificationHtml = `<span class="badge badge-rejected">Rejected</span><br>
                <small style="color: var(--text-muted);">by ${escapeHtml(p.verifiedByName || 'staff')}<br>${escapeHtml(reviewedOn)}</small>
                ${p.complianceRejectionReason ? `<br><small style="color: var(--danger);">"${escapeHtml(p.complianceRejectionReason)}"</small>` : ''}
-               <br><small style="color: var(--text-muted);">Waiting for resubmission</small>`;
+               <br><small style="color: var(--text-muted);">Waiting for resubmission</small>
+               ${deleteComplianceBtnHtml ? `<div style="margin-top: 6px;">${deleteComplianceBtnHtml}</div>` : ''}`;
         } else {
             verificationHtml = `<span class="badge badge-pending">Awaiting verification</span><br>
                <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px;">
                  <button type="button" class="btn btn-primary" style="padding: 4px 12px; width: auto; font-size: 0.8rem;" data-action="verify-compliance" data-id="${safeId}">Verify</button>
                  <button type="button" class="btn" style="padding: 4px 12px; width: auto; font-size: 0.8rem; background-color: var(--danger); color: #fff; border: none;" data-action="reject-compliance" data-id="${safeId}">Reject</button>
+                 ${deleteComplianceBtnHtml}
                </div>`;
         }
 
         return `
-          <tr>
+          <tr data-compliance-id="${safeId}">
             <td>
               <strong>${escapeHtml(p.title)}</strong><br>
               <small style="color:var(--text-muted);">${escapeHtml(p.organizationName)} | ${escapeHtml(p.date)} | ${escapeHtml(p.venue)}</small>
@@ -1913,7 +1933,118 @@ function renderComplianceTable() {
             <td>${verificationHtml}</td>
           </tr>`;
     }).join('');
+    if (window.lucide) lucide.createIcons();
 }
+
+// Single-row Delete confirmation (OSAS, Admin, or Adviser only)
+let pendingDeleteRecord = null;
+let deleteInFlight = false;
+
+function closeDeleteRecordModal() {
+    if (deleteInFlight) return;
+    pendingDeleteRecord = null;
+    closeModal('deleteRecordModal');
+}
+
+function openDeleteRecordModal(kind, id) {
+    if (!isStaffRole() || deleteInFlight) return;
+    const record = activeProposals.find(p => Number(p.id) === Number(id));
+    const title = record && record.title ? record.title : `#${id}`;
+    const date = record && record.date ? record.date : 'N/A';
+    const venue = record && record.venue ? record.venue : 'N/A';
+    const org = record && record.organizationName ? record.organizationName : '';
+    const recordType = kind === 'proposal' ? 'Proposal / Booking' : 'Compliance Archive Entry';
+
+    pendingDeleteRecord = { kind, id: Number(id), title };
+
+    const msgEl = document.getElementById('deleteRecordMessage');
+    if (msgEl) {
+        msgEl.textContent = kind === 'proposal'
+            ? 'Are you sure you want to permanently delete this proposal/booking and its uploaded files?'
+            : 'Are you sure you want to delete this compliance archive entry and its uploaded proof/checklist?';
+    }
+
+    const detailsEl = document.getElementById('deleteRecordDetails');
+    if (detailsEl) {
+        detailsEl.innerHTML = `
+            <div><strong>Type:</strong> ${escapeHtml(recordType)}</div>
+            <div><strong>Event:</strong> ${escapeHtml(title)}</div>
+            <div><strong>Date:</strong> ${escapeHtml(date)} &bull; <strong>Venue:</strong> ${escapeHtml(venue)}</div>
+            ${org ? `<div><strong>Organization:</strong> ${escapeHtml(org)}</div>` : ''}
+        `;
+    }
+
+    const confirmBtn = document.getElementById('confirmDeleteRecordBtn');
+    const cancelBtn = document.getElementById('cancelDeleteRecordBtn');
+    if (confirmBtn) {
+        confirmBtn.disabled = false;
+        confirmBtn.textContent = 'Confirm Delete';
+    }
+    if (cancelBtn) cancelBtn.disabled = false;
+
+    openModal('deleteRecordModal');
+}
+
+async function confirmDeleteRecord() {
+    if (deleteInFlight || !pendingDeleteRecord) return;
+    const target = pendingDeleteRecord;
+
+    const confirmBtn = document.getElementById('confirmDeleteRecordBtn');
+    const cancelBtn = document.getElementById('cancelDeleteRecordBtn');
+    deleteInFlight = true;
+    if (confirmBtn) {
+        confirmBtn.disabled = true;
+        confirmBtn.textContent = 'Deleting...';
+    }
+    if (cancelBtn) cancelBtn.disabled = true;
+
+    const endpoint = target.kind === 'proposal'
+        ? `/api/proposals/${target.id}`
+        : `/api/compliance/${target.id}`;
+
+    try {
+        const response = await fetch(endpoint, { method: 'DELETE' });
+        const data = await response.json().catch(() => ({}));
+
+        if (!response.ok) {
+            showToast(data.error || 'Failed to delete record.', 'error');
+            return;
+        }
+
+        if (target.kind === 'proposal') {
+            document.querySelector(`#proposalTableBody tr[data-proposal-id="${target.id}"]`)?.remove();
+            showToast(`Proposal "${target.title}" deleted.`);
+        } else {
+            document.querySelector(`#complianceTableBody tr[data-compliance-id="${target.id}"]`)?.remove();
+            showToast(`Compliance record for "${target.title}" deleted.`);
+        }
+        await fetchProposalsFromDB();
+    } catch (err) {
+        console.error('Delete record error:', err);
+        showToast('Server connection failed.', 'error');
+    } finally {
+        deleteInFlight = false;
+        pendingDeleteRecord = null;
+        if (confirmBtn) {
+            confirmBtn.disabled = false;
+            confirmBtn.textContent = 'Confirm Delete';
+        }
+        if (cancelBtn) cancelBtn.disabled = false;
+        closeModal('deleteRecordModal');
+    }
+}
+
+document.addEventListener('keydown', (e) => {
+    const deleteModal = document.getElementById('deleteRecordModal');
+    if (e.key === 'Escape' && deleteModal && deleteModal.classList.contains('open')) {
+        closeDeleteRecordModal();
+    }
+});
+document.addEventListener('click', (e) => {
+    if (e.target && e.target.id === 'deleteRecordModal') {
+        closeDeleteRecordModal();
+    }
+});
 
 // OSAS / Admin sign-off on a compliance submission
 let pendingComplianceVerifyId = null;

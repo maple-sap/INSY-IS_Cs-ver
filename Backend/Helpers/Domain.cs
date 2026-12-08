@@ -52,6 +52,19 @@ public static class UploadHelper
             return new List<string> { raw };
         }
     }
+
+    /// <summary>Deletes uploaded files from disk by filename, ignoring missing files.</summary>
+    public static void DeleteUploadedFiles(IEnumerable<string?> filenames)
+    {
+        foreach (var raw in filenames)
+        {
+            if (string.IsNullOrWhiteSpace(raw)) continue;
+            var safeName = Path.GetFileName(raw);
+            if (string.IsNullOrEmpty(safeName)) continue;
+            var path = Path.Combine(Paths.UploadsDir, safeName);
+            if (File.Exists(path)) File.Delete(path);
+        }
+    }
 }
 
 public static class ResourceItems

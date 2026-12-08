@@ -193,6 +193,46 @@ public static class ComplianceEndpoints
 
             return Results.Json(new { success = true });
         });
+
+        // 5e. Delete a single compliance archive record (clears compliance fields & proof files; OSAS, Admin, or Adviser only)
+        app.MapDelete("/api/compliance/{id:int}", async (HttpContext ctx, int id) =>
+        {
+            var (err, _) = await AuthFilters.RequireRoleAsync(ctx, Roles.StaffRoles);
+            if (err is not null) return err;
+
+            using var db = Db.Open();
+            var booking = await db.QueryFirstOrDefaultAsync(
+                "SELECT id, cleanliness_proof, cleanliness_photos FROM bookings WHERE id = @id AND cleanliness_proof IS NOT NULL",
+                new { id });
+
+            if (booking is null)
+                return Results.Json(new { error = $"No compliance record found with ID {id}." }, statusCode: 404);
+
+            var filesToDelete = new List<string?> { (string?)booking.cleanliness_proof };
+            filesToDelete.AddRange(UploadHelper.ParseFilenameArray((string?)booking.cleanliness_photos));
+
+            var affected = await db.ExecuteAsync(@"
+                UPDATE bookings
+                SET compliance_status = 'Pending',
+                    cleanliness_proof = NULL,
+                    cleanliness_photos = NULL,
+                    resources_returned = 0,
+                    compliance_submitted_at = NULL,
+                    equipment_checklist = NULL,
+                    compliance_remarks = NULL,
+                    compliance_verified_by = NULL,
+                    compliance_verified_at = NULL,
+                    compliance_rejection_reason = NULL
+                WHERE id = @id AND cleanliness_proof IS NOT NULL",
+                new { id });
+
+            if (affected == 0)
+                return Results.Json(new { error = $"No compliance record found with ID {id}." }, statusCode: 404);
+
+            UploadHelper.DeleteUploadedFiles(filesToDelete);
+
+            return Results.Json(new { success = true, deletedId = id });
+        });
     }
 }
 

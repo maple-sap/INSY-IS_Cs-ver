@@ -161,12 +161,12 @@
                                         <option value="ELITE">ELITE</option>
                                         <option value="ITEC">ITEC</option>
                                         <option value="HRMSA">HRMSA</option>
-                                        <option value="MMA">MMA</option>
-                                        <option value="QUIZOC">QUIZOC</option>
-                                        <option value="IMAGE">IMAGE</option>
-                                        <option value="COGNI">COGNI</option>
+                                        <option value="eMC">eMC</option>
+                                        <option value="QUIZERS SOCIETY">QUIZERS SOCIETY</option>
+                                        <option value="iMAGE">iMAGE</option>
+                                        <option value="THE CVSU COGNIZANT">THE CVSU COGNIZANT</option>
                                         <option value="HOPE">HOPE</option>
-                                        <option value="FESO">FESO</option>
+                                        <option value="FeSo">FeSo</option>
                                         <option value="TABLE TENNIS">TABLE TENNIS</option>
                                         <option value="SHOTS">SHOTS</option>
                                     </select>
@@ -859,6 +859,31 @@
             <div style="text-align: center; margin-top: 1rem;">
                 <button type="button" class="btn btn-primary js-close-photo-viewer"
                     style="padding: 8px 56px; width: auto;">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Single-Row Delete Confirmation Modal -->
+    <div class="modal-overlay" id="deleteRecordModal" role="dialog" aria-modal="true"
+        aria-labelledby="deleteRecordTitle">
+        <div class="modal-card">
+            <button type="button" class="modal-close" data-close-modal="deleteRecordModal"
+                aria-label="Close">&times;</button>
+            <h3 id="deleteRecordTitle" style="margin-bottom: 0.5rem; color: var(--danger);">Confirm Deletion</h3>
+            <p id="deleteRecordMessage" style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 0.75rem;">
+            </p>
+            <div id="deleteRecordDetails"
+                style="background: var(--bg-primary); border: 1px solid var(--border-color); border-radius: 8px; padding: 0.75rem 1rem; margin-bottom: 1rem; font-size: 0.85rem; text-align: left;">
+            </div>
+            <p style="font-size: 0.82rem; color: var(--danger); font-weight: 600; margin-bottom: 1.25rem;">
+                This action cannot be undone.
+            </p>
+            <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+                <button type="button" class="btn" id="cancelDeleteRecordBtn" data-close-modal="deleteRecordModal"
+                    style="padding: 8px 24px; width: auto;">Cancel</button>
+                <button type="button" class="btn" id="confirmDeleteRecordBtn"
+                    style="padding: 8px 24px; width: auto; background-color: var(--danger); color: #fff; border: none;">Confirm
+                    Delete</button>
             </div>
         </div>
     </div>

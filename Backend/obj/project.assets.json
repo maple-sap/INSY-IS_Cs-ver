@@ -5394,11 +5394,11 @@
   "project": {
     "version": "1.0.0",
     "restore": {
-      "projectUniqueName": "C:\\Users\\James\\.antigravity-ide\\Projects\\S.U.A.V.E Prototype C# ver\\Backend\\SuaveApi.csproj",
+      "projectUniqueName": "C:\\Users\\James\\.antigravity-ide\\Projects\\S.U.A.V.E Prototype C# ver\\backend\\SuaveApi.csproj",
       "projectName": "SuaveApi",
-      "projectPath": "C:\\Users\\James\\.antigravity-ide\\Projects\\S.U.A.V.E Prototype C# ver\\Backend\\SuaveApi.csproj",
+      "projectPath": "C:\\Users\\James\\.antigravity-ide\\Projects\\S.U.A.V.E Prototype C# ver\\backend\\SuaveApi.csproj",
       "packagesPath": "C:\\Users\\James\\.nuget\\packages\\",
-      "outputPath": "C:\\Users\\James\\.antigravity-ide\\Projects\\S.U.A.V.E Prototype C# ver\\Backend\\obj\\",
+      "outputPath": "C:\\Users\\James\\.antigravity-ide\\Projects\\S.U.A.V.E Prototype C# ver\\backend\\obj\\",
       "projectStyle": "PackageReference",
       "configFilePaths": [
         "C:\\Users\\James\\AppData\\Roaming\\NuGet\\NuGet.Config"
