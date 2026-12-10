@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("SuaveApi")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+3c5b7cab9595a5c20eade922176de9b7426b6f74")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+58cd96507d84bb7e33c261b5b3807555923c9284")]
 [assembly: System.Reflection.AssemblyProductAttribute("SuaveApi")]
 [assembly: System.Reflection.AssemblyTitleAttribute("SuaveApi")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

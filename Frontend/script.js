@@ -144,12 +144,14 @@ document.addEventListener("DOMContentLoaded", () => {
     const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
     const initialTheme = savedTheme || (prefersDark ? 'dark' : 'light');
     document.documentElement.setAttribute('data-theme', initialTheme);
+    document.documentElement.style.colorScheme = initialTheme === 'dark' ? 'dark' : 'light';
 
     // Only follow the system theme automatically until the person picks one explicitly in Settings
     window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => {
         if (localStorage.getItem('suave_theme')) return;
         const newTheme = e.matches ? 'dark' : 'light';
         document.documentElement.setAttribute('data-theme', newTheme);
+        document.documentElement.style.colorScheme = newTheme;
     });
 
     resetResourceRows();
@@ -409,6 +411,7 @@ function toggleSidebar() {
 function previewThemeChange(theme) {
     const html = document.documentElement;
     html.setAttribute('data-theme', theme);
+    html.style.colorScheme = theme === 'dark' ? 'dark' : 'light';
     localStorage.setItem('suave_theme', theme);
     if (window.lucide) {
         lucide.createIcons();
